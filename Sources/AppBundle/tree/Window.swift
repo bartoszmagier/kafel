@@ -13,6 +13,8 @@ open class Window: TreeNode, Hashable {
     }
     /// The frame the app kept after Kafel last re-applied the placement
     var placementRefusedFrame: Rect? = nil
+    /// Visible on every workspace of its monitor. Only floating windows are sticky
+    var isSticky: Bool = false
     /// Where a floating window goes back to when fullscreen is turned off
     var frameBeforeFullscreen: Rect? = nil
 

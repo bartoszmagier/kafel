@@ -73,6 +73,8 @@ aerospace -h;
     | move-workspace-to-monitor [--wrap-around] (left|down|up|right|next|prev) [--wrap-around]
     | move-workspace-to-monitor [--wrap-around] <monitor_pattern>... [--wrap-around]
 
+    | sticky [--window-id <window_id> | --fail-if-noop]... [on|off|toggle]
+
     | place [--window-id <window_id>] [--size <size>] (<regions>)...
 
     | reload-config [--no-gui | --dry-run]...

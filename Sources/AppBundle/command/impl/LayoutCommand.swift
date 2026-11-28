@@ -47,6 +47,7 @@ struct LayoutCommand: Command {
             case .tiling:
                 guard let window = target.windowOrNil else { return .fail(io.err(noWindowIsFocused)) }
                 window.placement = nil
+                window.isSticky = false
                 switch node {
                     case .tilingContainer:
                         return .succ // Nothing to do

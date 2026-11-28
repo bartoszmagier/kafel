@@ -9,6 +9,8 @@ struct SessionSnapshot: Codable, Equatable {
         let appBundleId: String?
         let floatingFrame: Rect?
         let placement: PlacementRegion?
+        // Optional, so snapshots saved before sticky windows existed still load
+        let isSticky: Bool?
     }
 
     let workspaces: [FrozenWorkspace]
@@ -26,6 +28,7 @@ struct SessionSnapshot: Codable, Equatable {
                 appBundleId: window.app.rawAppBundleId,
                 floatingFrame: floatingFrames[window.windowId],
                 placement: window.placement,
+                isSticky: window.isSticky,
             )
         }
         self.windows = windows
@@ -110,6 +113,7 @@ func restoreSessionSnapshot(_ snapshot: SessionSnapshot) -> Bool {
             let info = snapshot.windows[frozenWindow.id]
             window.bindAsFloatingWindow(to: workspace)
             window.placement = info?.placement
+            window.isSticky = info?.isSticky == true
             if let frame = info?.floatingFrame {
                 window.setAxFrame(frame.topLeftCorner, frame.size)
             }

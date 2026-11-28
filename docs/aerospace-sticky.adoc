@@ -1,0 +1,64 @@
+= aerospace-sticky(1)
+include::util/man-attributes.adoc[]
+:manname: aerospace-sticky
+// tag::purpose[]
+:manpurpose: Keep a floating window visible on every workspace of its monitor
+// end::purpose[]
+
+// =========================================================== Synopsis
+== Synopsis
+[verse]
+// tag::synopsis[]
+aerospace sticky [-h|--help] [--window-id <window-id>] [--fail-if-noop] [on|off|toggle]
+
+// end::synopsis[]
+
+// =========================================================== Description
+== Description
+
+// tag::body[]
+{manpurpose}
+
+A sticky window belongs to a monitor rather than a workspace.
+When the monitor switches to another workspace, the window comes along and stays where it is.
+Only floating windows can be sticky: a tiling window becomes floating when it's made sticky, and `layout tiling` turns sticky off.
+
+Sticky windows survive Kafel restarts.
+
+// =========================================================== Options
+include::./util/conditional-options-header.adoc[]
+
+-h, --help:: Print help
+
+--window-id <window-id>::
+include::./util/window-id-flag-desc.adoc[]
+
+--fail-if-noop::
+Exit with non-zero exit code if the window already is (or isn't) sticky.
+Requires `on` or `off`.
+
+// =========================================================== Arguments
+include::./util/conditional-arguments-header.adoc[]
+
+on, off, toggle::
+Turn sticky on, off, or switch it.
+`toggle` is the default.
+
+// =========================================================== Examples
+include::./util/conditional-examples-header.adoc[]
+
+* Switch sticky for the focused window: +
+`aerospace sticky`
+
+* Keep a camera window in the top-right corner of the MacBook screen on every workspace (in the config):
++
+----
+[[on-window-detected]]
+if.app-id = 'org.videolan.vlc'
+run = ['layout floating', 'move-node-to-monitor built-in', 'place --size 363x363 top-right', 'sticky on']
+----
+
+// end::body[]
+
+// =========================================================== Footer
+include::./util/man-footer.adoc[]
