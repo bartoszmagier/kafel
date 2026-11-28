@@ -40,25 +40,13 @@ struct LayoutCommand: Command {
                     return .succ(io.err(msg))
             }
         }
+        if let (layout, orientation) = targetDescription.tilingTarget {
+            return changeTilingLayout(io, targetLayout: layout, targetOrientation: orientation, node: node)
+        }
         switch targetDescription {
-            case .h_accordion:
-                return changeTilingLayout(io, targetLayout: .accordion, targetOrientation: .h, node: node)
-            case .v_accordion:
-                return changeTilingLayout(io, targetLayout: .accordion, targetOrientation: .v, node: node)
-            case .h_tiles:
-                return changeTilingLayout(io, targetLayout: .tiles, targetOrientation: .h, node: node)
-            case .v_tiles:
-                return changeTilingLayout(io, targetLayout: .tiles, targetOrientation: .v, node: node)
-            case .accordion:
-                return changeTilingLayout(io, targetLayout: .accordion, targetOrientation: nil, node: node)
-            case .tiles:
-                return changeTilingLayout(io, targetLayout: .tiles, targetOrientation: nil, node: node)
-            case .horizontal:
-                return changeTilingLayout(io, targetLayout: nil, targetOrientation: .h, node: node)
-            case .vertical:
-                return changeTilingLayout(io, targetLayout: nil, targetOrientation: .v, node: node)
             case .tiling:
                 guard let window = target.windowOrNil else { return .fail(io.err(noWindowIsFocused)) }
+                window.placement = nil
                 switch node {
                     case .tilingContainer:
                         return .succ // Nothing to do
@@ -74,10 +62,13 @@ struct LayoutCommand: Command {
                 }
             case .floating:
                 guard let window = target.windowOrNil else { return .fail(io.err(noWindowIsFocused)) }
+                window.placement = nil
                 let workspace = target.workspace
                 window.bindAsFloatingWindow(to: workspace)
                 if let size = window.lastFloatingSize { window.setAxFrame(nil, size) }
                 return .succ
+            default:
+                return .fail(io.err(bugPrompt("Tiling layouts must be handled by tilingTarget")))
         }
     }
 }
@@ -100,19 +91,44 @@ struct LayoutCommand: Command {
     }
 }
 
+extension LayoutCmdArgs.LayoutDescription {
+    fileprivate var tilingTarget: (layout: Layout?, orientation: Orientation?)? {
+        switch self {
+            case .tiles: (.tiles, nil)
+            case .accordion: (.accordion, nil)
+            case .masterStack: (.masterStack, nil)
+            case .centeredMaster: (.centeredMaster, nil)
+            case .dwindle: (.dwindle, nil)
+            case .grid: (.grid, nil)
+            case .horizontal: (nil, .h)
+            case .vertical: (nil, .v)
+            case .h_tiles: (.tiles, .h)
+            case .v_tiles: (.tiles, .v)
+            case .h_accordion: (.accordion, .h)
+            case .v_accordion: (.accordion, .v)
+            case .h_master_stack: (.masterStack, .h)
+            case .v_master_stack: (.masterStack, .v)
+            case .h_centered_master: (.centeredMaster, .h)
+            case .v_centered_master: (.centeredMaster, .v)
+            case .h_dwindle: (.dwindle, .h)
+            case .v_dwindle: (.dwindle, .v)
+            case .h_grid: (.grid, .h)
+            case .v_grid: (.grid, .v)
+            case .tiling, .floating: nil
+        }
+    }
+}
+
 extension ConventionalWindowParentCases {
     fileprivate func matchesDescription(_ layout: LayoutCmdArgs.LayoutDescription) -> Bool {
+        if let (targetLayout, targetOrientation) = layout.tilingTarget {
+            return tilingContainerOrNil.map {
+                (targetLayout == nil || $0.layout == targetLayout) && (targetOrientation == nil || $0.orientation == targetOrientation)
+            } == true
+        }
         return switch layout {
-            case .accordion:   tilingContainerOrNil?.layout == .accordion
-            case .tiles:       tilingContainerOrNil?.layout == .tiles
-            case .horizontal:  tilingContainerOrNil?.orientation == .h
-            case .vertical:    tilingContainerOrNil?.orientation == .v
-            case .h_accordion: tilingContainerOrNil.map { $0.layout == .accordion && $0.orientation == .h } == true
-            case .v_accordion: tilingContainerOrNil.map { $0.layout == .accordion && $0.orientation == .v } == true
-            case .h_tiles:     tilingContainerOrNil.map { $0.layout == .tiles && $0.orientation == .h } == true
-            case .v_tiles:     tilingContainerOrNil.map { $0.layout == .tiles && $0.orientation == .v } == true
-            case .tiling:      tilingContainerOrNil != nil
-            case .floating:    floatingWindowsContainerOrNil != nil
+            case .floating: floatingWindowsContainerOrNil != nil
+            default: tilingContainerOrNil != nil
         }
     }
 }

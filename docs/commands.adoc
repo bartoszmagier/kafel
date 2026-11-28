@@ -5,6 +5,13 @@ include::util/header.adoc[]
 
 Commands documentation is also available as manpages.
 
+== apply-preset
+----
+include::aerospace-apply-preset.adoc[tags=synopsis]
+----
+include::aerospace-apply-preset.adoc[tags=purpose]
+include::aerospace-apply-preset.adoc[tags=body]
+
 == balance-sizes
 ----
 include::aerospace-balance-sizes.adoc[tags=synopsis]
@@ -223,6 +230,13 @@ include::aerospace-move-workspace-to-monitor.adoc[tags=synopsis]
 ----
 include::aerospace-move-workspace-to-monitor.adoc[tags=purpose]
 include::aerospace-move-workspace-to-monitor.adoc[tags=body]
+
+== place
+----
+include::aerospace-place.adoc[tags=synopsis]
+----
+include::aerospace-place.adoc[tags=purpose]
+include::aerospace-place.adoc[tags=body]
 
 == reload-config
 ----

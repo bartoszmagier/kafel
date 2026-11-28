@@ -25,8 +25,8 @@ struct FocusCommand: Command {
         switch args.target {
             case .direction(let direction):
                 let window = target.windowOrNil
-                if let (parent, ownIndex) = window?.closestParent(hasChildrenInDirection: direction, withLayout: nil) {
-                    guard let windowToFocus = parent.children[ownIndex + direction.focusOffset]
+                if let (parent, _, targetIndex) = window?.closestParent(hasChildrenInDirection: direction, withLayout: nil) {
+                    guard let windowToFocus = parent.children[targetIndex]
                         .findLeafWindowRecursive(snappedTo: direction.opposite) else { return .fail(io.err(bugPrompt())) }
                     return .from(bool: windowToFocus.focusWindow())
                 } else {
@@ -141,7 +141,7 @@ struct FocusCommand: Command {
             guard let _tilingParent = target.parent as? TilingContainer else { continue }
             tilingParent = _tilingParent
             index = switch tilingParent.layout {
-                case .tiles:
+                case .tiles, .masterStack, .centeredMaster, .dwindle, .grid:
                     center.getProjection(tilingParent.orientation) >= targetCenter.getProjection(tilingParent.orientation)
                         ? target.ownIndex.orDie() + 1
                         : target.ownIndex.orDie()
@@ -200,6 +200,8 @@ extension TreeNode {
                 return workspace.rootTilingContainer.findLeafWindowRecursive(snappedTo: direction)
             case .window(let window):
                 return window
+            case .tilingContainer(let container) where container.layout.isComputed:
+                return container.computedChild(snappedTo: direction)?.findLeafWindowRecursive(snappedTo: direction)
             case .tilingContainer(let container):
                 if direction.orientation == container.orientation {
                     return (direction.isPositive ? container.children.last : container.children.first)?

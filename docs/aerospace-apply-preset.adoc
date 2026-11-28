@@ -1,0 +1,75 @@
+= aerospace-apply-preset(1)
+include::util/man-attributes.adoc[]
+:manname: aerospace-apply-preset
+// tag::purpose[]
+:manpurpose: Arrange the windows of a workspace according to a layout preset from the config
+// end::purpose[]
+
+// =========================================================== Synopsis
+== Synopsis
+[verse]
+// tag::synopsis[]
+aerospace apply-preset [-h|--help] [--workspace <workspace>] <preset-name>
+
+// end::synopsis[]
+
+// =========================================================== Description
+== Description
+
+// tag::body[]
+{manpurpose}
+
+Presets are defined in the `[layout-presets]` table of the config.
+Applying a preset:
+
+. Flattens the workspace tree, so all tiling windows become children of the root container
+. Tiles the windows of the apps listed in `order` in that order, even if they were floating.
+  The first window becomes the master window of `master-stack`, `centered-master` and `dwindle` layouts.
+  Windows of apps that aren't listed follow, keeping their relative order
+. Sets the root container's `layout`, `orientation` and `ratio`
+. Floats the windows of the apps listed in `place` into their regions, see `aerospace place`
+
+----
+[layout-presets.coding]
+layout = 'master-stack'      # tiles|accordion|master-stack|centered-master|dwindle|grid
+orientation = 'horizontal'   # horizontal|vertical. Optional
+ratio = '65%'                # Size of the master window. Optional
+order = ['dev.zed.Zed', 'com.googlecode.iterm2']
+place = { 'com.spotify.client' = 'right-third' }
+----
+
+`ratio` can be a percentage (`65` or `'65%'`) or a fraction (`'0.65'`), between 10% and 90%.
+If `ratio` is omitted, the layout's default is used.
+
+// =========================================================== Options
+include::./util/conditional-options-header.adoc[]
+
+-h, --help:: Print help
+
+--workspace <workspace>::
+include::./util/workspace-flag-desc.adoc[]
+
+// =========================================================== Arguments
+include::./util/conditional-arguments-header.adoc[]
+
+<preset-name>::
+Name of a table in `[layout-presets]`
+
+// =========================================================== Examples
+include::./util/conditional-examples-header.adoc[]
+
+* Bind the preset to a key: +
+`alt-shift-c = 'apply-preset coding'`
+
+* Apply the preset to workspace U whenever an editor window appears:
++
+----
+[[on-window-detected]]
+if.app-id = 'dev.zed.Zed'
+run = ['move-node-to-workspace U', 'apply-preset --workspace U coding']
+----
+
+// end::body[]
+
+// =========================================================== Footer
+include::./util/man-footer.adoc[]

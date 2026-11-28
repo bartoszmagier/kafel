@@ -10,6 +10,7 @@ struct FrozenContainer: Sendable {
     let children: [FrozenTreeNode]
     let layout: Layout
     let orientation: Orientation
+    let ratio: CGFloat?
     let weight: CGFloat
 
     @MainActor init(_ container: TilingContainer) {
@@ -28,6 +29,7 @@ struct FrozenContainer: Sendable {
         }
         layout = container.layout
         orientation = container.orientation
+        ratio = container.ratio
         weight = getWeightOrNil(container) ?? 1
     }
 }

@@ -10,11 +10,14 @@ final class TestApp: AbstractApp {
     @MainActor
     static let shared = TestApp()
 
-    private init() {
+    private init(bundleId: String = "bobko.AeroSpace.test-app") {
         self.pid = 0
-        self.rawAppBundleId = "bobko.AeroSpace.test-app"
+        self.rawAppBundleId = bundleId
         self.name = rawAppBundleId
     }
+
+    /// Lets tests tell windows of different apps apart. Focus is still tracked by `shared`
+    static func withBundleId(_ bundleId: String) -> TestApp { TestApp(bundleId: bundleId) }
 
     var _windows: [Window] = []
     var windows: [Window] {

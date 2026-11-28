@@ -48,6 +48,8 @@ extension TreeNode {
                         try await container.layoutTiles(point, width: width, height: height, virtual: virtual, context)
                     case .accordion:
                         try await container.layoutAccordion(point, width: width, height: height, virtual: virtual, context)
+                    case .masterStack, .centeredMaster, .dwindle, .grid:
+                        try await container.layoutComputed(physicalRect, virtual: virtual, context)
                 }
             case .macosMinimizedWindowsContainer, .macosFullscreenWindowsContainer,
                  .macosPopupWindowsContainer, .macosHiddenAppsWindowsContainer:
@@ -74,25 +76,34 @@ extension Window {
         let windowRect = try await getAxRect(.cancellable) // Probably not idempotent
         let currentMonitor = windowRect?.center.monitorApproximation
         if let currentMonitor, let windowRect, workspace != currentMonitor.activeWorkspace {
-            let windowTopLeftCorner = windowRect.topLeftCorner
-            let xProportion = (windowTopLeftCorner.x - currentMonitor.visibleRect.topLeftX) / currentMonitor.visibleRect.width
-            let yProportion = (windowTopLeftCorner.y - currentMonitor.visibleRect.topLeftY) / currentMonitor.visibleRect.height
-
-            let workspaceRect = workspace.workspaceMonitor.visibleRect
-            var newX = workspaceRect.topLeftX + xProportion * workspaceRect.width
-            var newY = workspaceRect.topLeftY + yProportion * workspaceRect.height
-
-            let windowWidth = windowRect.width
-            let windowHeight = windowRect.height
-            newX = newX.coerce(in: workspaceRect.minX ... max(workspaceRect.minX, workspaceRect.maxX - windowWidth))
-            newY = newY.coerce(in: workspaceRect.minY ... max(workspaceRect.minY, workspaceRect.maxY - windowHeight))
-
-            setAxFrame(CGPoint(x: newX, y: newY), nil)
+            if let placedRect = placement?.rect(on: workspace.workspaceMonitor, windowSize: windowRect.size) {
+                setAxFrame(placedRect.topLeftCorner, placedRect.size)
+            } else {
+                moveKeepingProportionalPosition(windowRect, from: currentMonitor, to: workspace)
+            }
         }
         if isFullscreen {
             layoutFullscreen(context)
             isFullscreen = false
         }
+    }
+
+    @MainActor
+    private func moveKeepingProportionalPosition(_ windowRect: Rect, from currentMonitor: Monitor, to workspace: Workspace) {
+        let windowTopLeftCorner = windowRect.topLeftCorner
+        let xProportion = (windowTopLeftCorner.x - currentMonitor.visibleRect.topLeftX) / currentMonitor.visibleRect.width
+        let yProportion = (windowTopLeftCorner.y - currentMonitor.visibleRect.topLeftY) / currentMonitor.visibleRect.height
+
+        let workspaceRect = workspace.workspaceMonitor.visibleRect
+        var newX = workspaceRect.topLeftX + xProportion * workspaceRect.width
+        var newY = workspaceRect.topLeftY + yProportion * workspaceRect.height
+
+        let windowWidth = windowRect.width
+        let windowHeight = windowRect.height
+        newX = newX.coerce(in: workspaceRect.minX ... max(workspaceRect.minX, workspaceRect.maxX - windowWidth))
+        newY = newY.coerce(in: workspaceRect.minY ... max(workspaceRect.minY, workspaceRect.maxY - windowHeight))
+
+        setAxFrame(CGPoint(x: newX, y: newY), nil)
     }
 
     @MainActor
@@ -137,6 +148,21 @@ extension TilingContainer {
             )
             virtualPoint = orientation == .h ? virtualPoint.addingXOffset(child.hWeight) : virtualPoint.addingYOffset(child.vWeight)
             point = orientation == .h ? point.addingXOffset(child.hWeight) : point.addingYOffset(child.vWeight)
+        }
+    }
+
+    @MainActor
+    fileprivate func layoutComputed(_ physical: Rect, virtual: Rect, _ context: LayoutContext) async throws {
+        let physicalRects = applyInnerGaps(
+            computedRects(in: physical),
+            container: physical,
+            horizontal: CGFloat(context.resolvedGaps.inner.horizontal),
+            vertical: CGFloat(context.resolvedGaps.inner.vertical),
+        )
+        let virtualRects = computedRects(in: virtual)
+        for (i, child) in children.enumerated() {
+            let rect = physicalRects[i]
+            try await child.layoutRecursive(rect.topLeftCorner, width: rect.width, height: rect.height, virtual: virtualRects[i], context)
         }
     }
 

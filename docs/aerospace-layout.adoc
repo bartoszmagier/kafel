@@ -48,10 +48,33 @@ Possible values:
 +
 * `h_tiles|v_tiles|h_accordion|v_accordion` - Change both tiling layout and orientation in one go
 * `tiles|accordion` - Change tiling layout but preserve orientation
+* `master-stack|centered-master|dwindle|grid` - Switch to a computed layout, see below. Preserve orientation
+* `h_master-stack|v_master-stack|h_centered-master|v_centered-master|h_dwindle|v_dwindle|h_grid|v_grid` - Change both computed layout and orientation in one go
 * `horizontal|vertical` - Change orientation but preserve layout
 * `tiling|floating` - Toggle between floating/tiling mode
 +
 If several `<target-layout>` are supplied, then the first one that doesn't describe the currently active layout is applied.
+
+*Computed layouts.*
+In `tiles` and `accordion` layouts, each child gets its own size.
+In computed layouts, the position of every child is derived from its index, like in dwm or xmonad:
+
+* `master-stack` - The first child (the master) takes `ratio` of the space (60% by default), the rest are stacked next to it.
+  `horizontal` puts the master on the left, `vertical` puts it on top
+* `centered-master` - The master is in the middle and takes `ratio` of the space (50% by default).
+  The rest alternate between the right and the left column. Useful on ultrawide monitors
+* `dwindle` - Every child takes half of the remaining space, alternating the split direction.
+  The first split uses `ratio` (50% by default)
+* `grid` - Children are arranged in a grid of roughly equal cells.
+  `horizontal` fills rows first, `vertical` fills columns first
+
+`focus`, `move`, `swap` and `join-with` find the neighbor in the requested direction by the children's positions on screen.
+`move` swaps the window with that neighbor, so moving a stack window towards the master promotes it.
+`resize` changes `ratio`: growing the master shrinks the stack, and growing a stack window shrinks the master.
+`balance-sizes` resets `ratio` to the layout's default.
+`grid` has no `ratio` and can't be resized.
+
+Computed layouts are also valid values of `default-root-container-layout` in the config.
 
 // =========================================================== Examples
 include::./util/conditional-examples-header.adoc[]
@@ -67,6 +90,9 @@ include::./util/conditional-examples-header.adoc[]
 
 * Switch to `tiles` layout. Toggle the layout orientation if already in `tiles` layout: +
 `aerospace layout tiles horizontal vertical`
+
+* Toggle between `master-stack` and `tiles` layouts: +
+`aerospace layout master-stack tiles`
 
 // end::body[]
 

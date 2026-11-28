@@ -10,12 +10,9 @@ struct ConfigCommand: Command {
             case .getKey(let key):
                 return getKey(io, args: args, key: key)
             case .majorKeys:
-                let out = """
-                    .
-                    mode
-                    \(config.modes.keys.map { "mode.\($0).binding" }.joined(separator: "\n"))
-                    """
-                return .succ(io.out(out))
+                let keys = [".", "mode"] + config.modes.keys.map { "mode.\($0).binding" } +
+                    (config.layoutPresets.isEmpty ? [] : ["layout-presets"])
+                return .succ(io.out(keys.joined(separator: "\n")))
             case .allKeys:
                 let configMap = buildConfigMap()
                 var allKeys: [String] = []
@@ -135,7 +132,20 @@ extension Shell<any Command> {
         }
         return .map(["binding": .map(keyNotationToScript)])
     }
-    return .map(["mode": .map(mode)])
+    let layoutPresets = config.layoutPresets.mapValues { (preset: LayoutPreset) -> ConfigMapValue in
+        var result: [String: ConfigMapValue] = [:]
+        result["layout"] = preset.layout.map { .scalar(.string($0.rawValue)) }
+        result["orientation"] = preset.orientation.map { .scalar(.string($0 == .h ? "horizontal" : "vertical")) }
+        result["ratio"] = preset.ratio.map { .scalar(.string(formatAsPercent($0))) }
+        result["order"] = .array(preset.order.map { .scalar(.string($0)) })
+        result["place"] = .map(preset.place.mapValues { .scalar(.string($0.description)) })
+        return .map(result)
+    }
+    var root: [String: ConfigMapValue] = ["mode": .map(mode)]
+    if !layoutPresets.isEmpty {
+        root["layout-presets"] = .map(layoutPresets)
+    }
+    return .map(root)
 }
 
 enum ConfigScalarValue: Encodable {

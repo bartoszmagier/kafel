@@ -1,0 +1,75 @@
+= aerospace-place(1)
+include::util/man-attributes.adoc[]
+:manname: aerospace-place
+// tag::purpose[]
+:manpurpose: Snap a window to a region of its monitor, making it floating
+// end::purpose[]
+
+// =========================================================== Synopsis
+== Synopsis
+[verse]
+// tag::synopsis[]
+aerospace place [-h|--help] [--window-id <window-id>] (<region>)...
+
+// end::synopsis[]
+
+// =========================================================== Description
+== Description
+
+// tag::body[]
+{manpurpose}
+
+If the window is tiling, it becomes floating first.
+The region is relative to the visible area of the workspace's monitor, minus outer gaps.
+Edges that don't touch the monitor border get half of the inner gap, so `left-half` and `right-half` windows are spaced exactly like tiled windows.
+
+The window remembers its region.
+When its workspace moves to a different monitor, the window is snapped to the same region of the new monitor.
+Moving the window with the mouse makes it forget the region.
+
+// =========================================================== Options
+include::./util/conditional-options-header.adoc[]
+
+-h, --help:: Print help
+
+--window-id <window-id>::
+include::./util/window-id-flag-desc.adoc[]
+
+// =========================================================== Arguments
+include::./util/conditional-arguments-header.adoc[]
+
+<region>::
+Possible values:
++
+* `left-half|right-half|top-half|bottom-half`
+* `left-third|center-third|right-third|left-two-thirds|right-two-thirds`
+* `top-left|top-right|bottom-left|bottom-right` - Quarters of the monitor
+* `maximize` - The whole visible area
+* `center` - Center the window, keeping its size
+* `<x>,<y>,<width>,<height>` - Custom region. Each value is a percentage (`25%`) or a fraction (`0.25`) of the monitor.
+  The origin is the top-left corner.
++
+If several `<region>` are supplied, they are cycled through:
+if the window already occupies one of them, the next one is applied; otherwise the first one is applied.
+
+// =========================================================== Examples
+include::./util/conditional-examples-header.adoc[]
+
+* Cycle the focused window between the left half, the left third and the left two thirds: +
+`aerospace place left-half left-third left-two-thirds`
+
+* Put the focused window in the middle 60% of an ultrawide monitor: +
+`aerospace place 20%,0%,60%,100%`
+
+* Float and center Numi with a fixed region whenever it opens (in the config):
++
+----
+[[on-window-detected]]
+if.app-id = 'com.nikolaeu.numi-setapp'
+run = 'place 35%,25%,30%,50%'
+----
+
+// end::body[]
+
+// =========================================================== Footer
+include::./util/man-footer.adoc[]

@@ -1,0 +1,134 @@
+@testable import AppBundle
+import Common
+import XCTest
+
+@MainActor
+final class PlaceCommandTest: XCTestCase {
+    override func setUp() async throws { setUpWorkspacesForTests() }
+
+    func testParse() {
+        assertNil(parseCommand("place left-half").errorOrNil)
+        assertNil(parseCommand("place --window-id 1 left-half left-third left-two-thirds").errorOrNil)
+        testParseSingleCommandSucc(
+            "place 25%,0,0.5,100%",
+            PlaceCmdArgs(rawArgs: ["25%,0,0.5,100%"], regions: [.fraction(x: 0.25, y: 0, width: 0.5, height: 1)]),
+        )
+        assertTrue(parseCommand("place middle").errorOrNil?.contains("Possible values") == true)
+        assertTrue(parseCommand("place 50%,0%,60%,100%").errorOrNil?.contains("doesn't fit on the monitor") == true)
+        assertTrue(parseCommand("place 10%,abc,60%,100%").errorOrNil?.contains("percentage (25%) or a fraction") == true)
+        assertNotNil(parseCommand("place").errorOrNil)
+    }
+
+    func testRegionDescriptionRoundTrips() throws {
+        let region = PlacementRegion.fraction(x: 0.2, y: 0, width: 0.6, height: 1)
+        assertEquals(region.description, "20%,0%,60%,100%")
+        assertEquals(try PlacementRegion.parse(region.description).get(), region)
+    }
+
+    func testTilingWindowBecomesFloating() async throws {
+        let workspace = Workspace.get(byName: name)
+        let window = TestWindow.new(id: 1, parent: workspace.rootTilingContainer, rect: rect(0, 0, 1920, 1080))
+        assertEquals(window.focusWindow(), true)
+
+        try await runCmd("place left-half")
+        assertTrue(window.isFloating)
+        assertEquals(window.placement, .named(.leftHalf))
+        assertEquals(try await window.getAxRect(.nonCancellable), rect(0, 0, 960, 1080))
+    }
+
+    func testTilingWindowStartsCycleFromFirstRegion() async throws {
+        let workspace = Workspace.get(byName: name)
+        let window = TestWindow.new(id: 1, parent: workspace.rootTilingContainer, rect: rect(0, 0, 960, 1080))
+        assertEquals(window.focusWindow(), true)
+
+        try await runCmd("place left-half right-half")
+        assertEquals(try await window.getAxRect(.nonCancellable), rect(0, 0, 960, 1080))
+    }
+
+    func testCycleThroughRegions() async throws {
+        let workspace = Workspace.get(byName: name)
+        let window = TestWindow.new(id: 1, parent: workspace.floatingWindowsContainer, rect: rect(100, 100, 400, 300))
+        assertEquals(window.focusWindow(), true)
+
+        try await runCmd("place left-half left-third left-two-thirds")
+        assertEquals(try await window.getAxRect(.nonCancellable), rect(0, 0, 960, 1080))
+        try await runCmd("place left-half left-third left-two-thirds")
+        assertEquals(try await window.getAxRect(.nonCancellable), rect(0, 0, 640, 1080))
+        try await runCmd("place left-half left-third left-two-thirds")
+        assertEquals(try await window.getAxRect(.nonCancellable), rect(0, 0, 1280, 1080))
+        try await runCmd("place left-half left-third left-two-thirds")
+        assertEquals(try await window.getAxRect(.nonCancellable), rect(0, 0, 960, 1080))
+    }
+
+    func testCenterKeepsSize() async throws {
+        let workspace = Workspace.get(byName: name)
+        let window = TestWindow.new(id: 1, parent: workspace.floatingWindowsContainer, rect: rect(100, 100, 400, 300))
+        assertEquals(window.focusWindow(), true)
+
+        try await runCmd("place center")
+        assertEquals(try await window.getAxRect(.nonCancellable), rect(760, 390, 400, 300))
+    }
+
+    func testInnerGapsOnlyOnInnerEdges() async throws {
+        config.gaps = Gaps(inner: .init(vertical: 20, horizontal: 10), outer: .init(left: 5, bottom: 5, top: 5, right: 5))
+        let workspace = Workspace.get(byName: name)
+        let window = TestWindow.new(id: 1, parent: workspace.floatingWindowsContainer, rect: rect(100, 100, 400, 300))
+        assertEquals(window.focusWindow(), true)
+
+        try await runCmd("place right-half")
+        assertEquals(try await window.getAxRect(.nonCancellable), rect(965, 5, 950, 1070))
+        try await runCmd("place top-left")
+        assertEquals(try await window.getAxRect(.nonCancellable), rect(5, 5, 950, 525))
+    }
+
+    func testWindowIdFlag() async throws {
+        let workspace = Workspace.get(byName: name)
+        assertEquals(TestWindow.new(id: 1, parent: workspace.rootTilingContainer, rect: rect(0, 0, 960, 1080)).focusWindow(), true)
+        let other = TestWindow.new(id: 2, parent: workspace.rootTilingContainer, rect: rect(960, 0, 960, 1080))
+
+        try await runCmd("place --window-id 2 maximize")
+        assertTrue(other.isFloating)
+        assertEquals(try await other.getAxRect(.nonCancellable), rect(0, 0, 1920, 1080))
+        assertEquals(focus.windowOrNil?.windowId, 1)
+    }
+
+    func testLayoutTilingForgetsPlacement() async throws {
+        let workspace = Workspace.get(byName: name)
+        let window = TestWindow.new(id: 1, parent: workspace.floatingWindowsContainer, rect: rect(100, 100, 400, 300))
+        assertEquals(window.focusWindow(), true)
+        try await runCmd("place right-third")
+        assertEquals(window.placement, .named(.rightThird))
+
+        try await runCmd("layout tiling")
+        assertNil(window.placement)
+    }
+
+    func testOnWindowDetectedRunsPlace() async throws {
+        let parsed = parseConfig(
+            """
+            [[on-window-detected]]
+            if = 'true'
+            run = 'place 35%,25%,30%,50%'
+            """,
+        )
+        assertEquals(parsed.errors, [])
+        config.onWindowDetected = parsed.config.onWindowDetected
+
+        let workspace = Workspace.get(byName: name)
+        let window = TestWindow.new(id: 1, parent: workspace.rootTilingContainer, rect: rect(0, 0, 1920, 1080))
+        _ = await onWindowDetected(.defaultEnv, CmdIoImpl.emptyStdinIgnoringOut, window)
+        assertTrue(window.isFloating)
+        assertEquals(try await window.getAxRect(.nonCancellable), rect(672, 270, 576, 540))
+    }
+}
+
+private func rect(_ x: CGFloat, _ y: CGFloat, _ w: CGFloat, _ h: CGFloat) -> Rect {
+    Rect(topLeftX: x, topLeftY: y, width: w, height: h)
+}
+
+@MainActor
+private func runCmd(_ command: String, file: StaticString = #filePath, line: UInt = #line) async throws {
+    let result = await parseCommand(command).cmdOrDie.run(.defaultEnv, .emptyStdin)
+    assertEquals(result.stderr, [], file: file, line: line)
+    assertEquals(result.exitCode.rawValue, 0, file: file, line: line)
+}

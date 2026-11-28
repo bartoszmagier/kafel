@@ -5,6 +5,7 @@ final class TilingContainer: TreeNode, NonLeafTreeNodeObject { // todo consider 
     fileprivate var _orientation: Orientation
     var orientation: Orientation { _orientation }
     var layout: Layout
+    var ratio: CGFloat? = nil
 
     @MainActor
     init(parent: NonLeafTreeNodeObject, adaptiveWeight: CGFloat, _ orientation: Orientation, _ layout: Layout, index: Int) {
@@ -58,6 +59,10 @@ extension TilingContainer {
 enum Layout: String {
     case tiles
     case accordion
+    case masterStack = "master-stack"
+    case centeredMaster = "centered-master"
+    case dwindle
+    case grid
 }
 
 extension String {

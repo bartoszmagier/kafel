@@ -240,6 +240,14 @@ private func toLayoutString(tc: TilingContainer) -> String {
         case (.tiles, .v): return LayoutCmdArgs.LayoutDescription.v_tiles.rawValue
         case (.accordion, .h): return LayoutCmdArgs.LayoutDescription.h_accordion.rawValue
         case (.accordion, .v): return LayoutCmdArgs.LayoutDescription.v_accordion.rawValue
+        case (.masterStack, .h): return LayoutCmdArgs.LayoutDescription.h_master_stack.rawValue
+        case (.masterStack, .v): return LayoutCmdArgs.LayoutDescription.v_master_stack.rawValue
+        case (.centeredMaster, .h): return LayoutCmdArgs.LayoutDescription.h_centered_master.rawValue
+        case (.centeredMaster, .v): return LayoutCmdArgs.LayoutDescription.v_centered_master.rawValue
+        case (.dwindle, .h): return LayoutCmdArgs.LayoutDescription.h_dwindle.rawValue
+        case (.dwindle, .v): return LayoutCmdArgs.LayoutDescription.v_dwindle.rawValue
+        case (.grid, .h): return LayoutCmdArgs.LayoutDescription.h_grid.rawValue
+        case (.grid, .v): return LayoutCmdArgs.LayoutDescription.v_grid.rawValue
     }
 }
 

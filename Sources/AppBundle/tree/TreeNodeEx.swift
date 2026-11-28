@@ -80,33 +80,27 @@ extension TreeNode {
     }
 
     /// Returns closest parent that has children in the specified direction relative to `self`
+    @MainActor
     func closestParent(
         hasChildrenInDirection direction: CardinalDirection,
         withLayout layout: Layout?,
-    ) -> (parent: TilingContainer, ownIndex: Int)? {
-        let innermostChild = parentsWithSelf.first(where: { (node: TreeNode) -> Bool in
-            return switch node.parent?.cases {
+    ) -> (parent: TilingContainer, ownIndex: Int, targetIndex: Int)? {
+        for node in parentsWithSelf {
+            switch node.parent?.cases {
+                case .tilingContainer(let parent):
+                    guard let ownIndex = node.ownIndex else { return nil }
+                    if layout == nil || parent.layout == layout, let targetIndex = parent.neighborIndex(of: ownIndex, direction) {
+                        return (parent, ownIndex, targetIndex)
+                    }
                 // stop searching. We didn't find it, or something went wrong
                 case .workspace, nil, .macosMinimizedWindowsContainer,
                      .floatingWindowsContainer,
                      .macosFullscreenWindowsContainer,
                      .macosHiddenAppsWindowsContainer,
                      .macosPopupWindowsContainer:
-                    true
-                case .tilingContainer(let parent):
-                    (layout == nil || parent.layout == layout) &&
-                        parent.orientation == direction.orientation &&
-                        (node.ownIndex.map { parent.children.indices.contains($0 + direction.focusOffset) } ?? true)
+                    return nil
             }
-        })
-        guard let innermostChild else { return nil }
-        switch innermostChild.parent?.cases {
-            case .tilingContainer(let parent):
-                check(parent.orientation == direction.orientation)
-                return innermostChild.ownIndex.map { (parent, $0) }
-            case .workspace, .floatingWindowsContainer, nil, .macosMinimizedWindowsContainer,
-                 .macosFullscreenWindowsContainer, .macosHiddenAppsWindowsContainer, .macosPopupWindowsContainer:
-                return nil
         }
+        return nil
     }
 }

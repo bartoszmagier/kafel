@@ -8,7 +8,9 @@ aerospace -h;
 
 <subcommand> ::=
 
-    balance-sizes [--workspace <workspace>]
+    apply-preset [--workspace <workspace>] <preset_name>
+
+    | balance-sizes [--workspace <workspace>]
 
     | close [--quit-if-last-window|--window-id <window_id>]...
 
@@ -71,6 +73,8 @@ aerospace -h;
     | move-workspace-to-monitor [--wrap-around] (left|down|up|right|next|prev) [--wrap-around]
     | move-workspace-to-monitor [--wrap-around] <monitor_pattern>... [--wrap-around]
 
+    | place [--window-id <window_id>] (<regions>)...
+
     | reload-config [--no-gui | --dry-run]...
 
     | resize [--window-id <window_id>] (smart|smart-opposite|width|height) [+|-]<number> [--window-id <window_id>]
@@ -122,9 +126,11 @@ aerospace -h;
 <binding> ::= {{{ aerospace config --get mode --keys | xargs -I{} aerospace config --get mode.{}.binding --keys }}};
 <mode_id> ::= {{{ aerospace config --get mode --keys }}};
 <workspace> ::= {{{ aerospace list-workspaces --monitor all --empty no }}};
+<preset_name> ::= {{{ aerospace config --get layout-presets --keys }}};
 <number> ::= {{{ true }}};
 <monitor_pattern> ::= {{{ true }}};
-<layouts> ::= h_tiles|v_tiles|h_accordion|v_accordion|tiles|accordion|horizontal|vertical|tiling|floating;
+<layouts> ::= h_tiles|v_tiles|h_accordion|v_accordion|tiles|accordion|horizontal|vertical|tiling|floating|master-stack|centered-master|dwindle|grid|h_master-stack|v_master-stack|h_centered-master|v_centered-master|h_dwindle|v_dwindle|h_grid|v_grid;
+<regions> ::= left-half|right-half|top-half|bottom-half|left-third|center-third|right-third|left-two-thirds|right-two-thirds|top-left|top-right|bottom-left|bottom-right|maximize|center|<region>;
 
 <list_workspaces1_flag> ::= --visible [no] | --empty [no] | --format <output_format> | --format <output_format> | --count | --json;
 

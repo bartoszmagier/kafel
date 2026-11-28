@@ -27,6 +27,10 @@ public struct LayoutCmdArgs: CmdArgs {
         case accordion, tiles
         case horizontal, vertical
         case h_accordion, v_accordion, h_tiles, v_tiles
+        case masterStack = "master-stack", centeredMaster = "centered-master", dwindle, grid
+        case h_master_stack = "h_master-stack", v_master_stack = "v_master-stack"
+        case h_centered_master = "h_centered-master", v_centered_master = "v_centered-master"
+        case h_dwindle, v_dwindle, h_grid, v_grid
         case tiling, floating
     }
 
@@ -68,7 +72,10 @@ func parseLayoutCmdArgs(_ args: StrArrSlice) -> ParsedCmd<LayoutCmdArgs> {
                     case .floating, .tiling: false
                     case .accordion, .h_accordion, .h_tiles,
                          .horizontal, .tiles, .v_accordion, .v_tiles,
-                         .vertical: true
+                         .vertical,
+                         .masterStack, .centeredMaster, .dwindle, .grid,
+                         .h_master_stack, .v_master_stack, .h_centered_master, .v_centered_master,
+                         .h_dwindle, .v_dwindle, .h_grid, .v_grid: true
                 }
             }
         }

@@ -15,10 +15,11 @@ struct BalanceSizesCommand: Command {
 
 @MainActor
 private func balance(_ parent: TilingContainer) {
+    parent.ratio = nil
     for child in parent.children {
         switch parent.layout {
             case .tiles: child.setWeight(parent.orientation, 1)
-            case .accordion: break // Do nothing
+            case .accordion, .masterStack, .centeredMaster, .dwindle, .grid: break // Do nothing
         }
         if let child = child as? TilingContainer {
             balance(child)
