@@ -74,6 +74,18 @@ extension Window {
     fileprivate func layoutFloatingWindow(_ context: LayoutContext) async throws {
         let workspace = context.workspace
         let windowRect = try await getAxRect(.cancellable) // Probably not idempotent
+        // Fullscreen on a floating window is a toggle: it stays full-screen-sized until turned off, then the window goes back
+        if isFullscreen {
+            if frameBeforeFullscreen == nil { frameBeforeFullscreen = windowRect }
+            layoutFullscreen(context)
+            return
+        }
+        if placement == nil, let frameBeforeFullscreen {
+            self.frameBeforeFullscreen = nil
+            setAxFrame(frameBeforeFullscreen.topLeftCorner, frameBeforeFullscreen.size)
+            return
+        }
+        frameBeforeFullscreen = nil
         let currentMonitor = windowRect?.center.monitorApproximation
         if let currentMonitor, let windowRect, workspace != currentMonitor.activeWorkspace {
             if let placedRect = placement?.rect(on: workspace.workspaceMonitor, windowSize: windowRect.size) {
@@ -83,10 +95,6 @@ extension Window {
             }
         } else if let windowRect, let placedRect = placement?.rect(on: workspace.workspaceMonitor, windowSize: windowRect.size) {
             keepPlacement(placedRect, current: windowRect)
-        }
-        if isFullscreen {
-            layoutFullscreen(context)
-            isFullscreen = false
         }
     }
 

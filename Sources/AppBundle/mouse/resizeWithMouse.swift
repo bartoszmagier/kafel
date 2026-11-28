@@ -42,7 +42,7 @@ private func resizeWithMouse(_ window: Window) async throws { // todo cover with
     switch window.windowParentCases {
         case .unbound: return
         case .floatingWindowsContainer:
-            window.placement = nil
+            window.forgetPlacementAndFullscreen()
         case .macosMinimizedWindowsContainer, .macosFullscreenWindowsContainer,
              .macosPopupWindowsContainer, .macosHiddenAppsWindowsContainer:
             return // Nothing to do for unconventional windows

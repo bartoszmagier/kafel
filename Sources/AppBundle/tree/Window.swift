@@ -13,6 +13,8 @@ open class Window: TreeNode, Hashable {
     }
     /// The frame the app kept after Kafel last re-applied the placement
     var placementRefusedFrame: Rect? = nil
+    /// Where a floating window goes back to when fullscreen is turned off
+    var frameBeforeFullscreen: Rect? = nil
 
     @MainActor
     init(id: UInt32, _ app: any AbstractApp, lastFloatingSize: CGSize?, parent: NonLeafTreeNodeObject, adaptiveWeight: CGFloat, index: Int) {
@@ -73,4 +75,11 @@ extension Window {
     }
 
     func asMacWindow() -> MacWindow { self as! MacWindow }
+
+    /// Moving or resizing a floating window with the mouse means the user wants it exactly there
+    func forgetPlacementAndFullscreen() {
+        placement = nil
+        isFullscreen = false
+        frameBeforeFullscreen = nil
+    }
 }

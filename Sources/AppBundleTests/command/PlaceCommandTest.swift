@@ -146,6 +146,36 @@ final class PlaceCommandTest: XCTestCase {
         assertEquals(try await window.getAxRect(.nonCancellable), rect(0, 0, 1280, 720))
     }
 
+    func testPlacedWindowCanGoFullscreenAndBack() async throws {
+        let workspace = Workspace.get(byName: name)
+        let window = TestWindow.new(id: 1, parent: workspace.floatingWindowsContainer, rect: rect(100, 100, 400, 300))
+        assertEquals(window.focusWindow(), true)
+        try await runCmd("place --size 363x363 top-right")
+
+        try await runCmd("fullscreen on")
+        try await workspace.layoutWorkspace()
+        try await workspace.layoutWorkspace() // Stays fullscreen on the next refresh instead of snapping back
+        assertEquals(try await window.getAxRect(.nonCancellable), rect(0, 0, 1920, 1080))
+
+        try await runCmd("fullscreen off")
+        try await workspace.layoutWorkspace()
+        assertEquals(try await window.getAxRect(.nonCancellable), rect(1557, 0, 363, 363))
+    }
+
+    func testFloatingWindowGoesBackToItsFrameAfterFullscreen() async throws {
+        let workspace = Workspace.get(byName: name)
+        let window = TestWindow.new(id: 1, parent: workspace.floatingWindowsContainer, rect: rect(100, 100, 400, 300))
+        assertEquals(window.focusWindow(), true)
+
+        try await runCmd("fullscreen on")
+        try await workspace.layoutWorkspace()
+        assertEquals(try await window.getAxRect(.nonCancellable), rect(0, 0, 1920, 1080))
+
+        try await runCmd("fullscreen off")
+        try await workspace.layoutWorkspace()
+        assertEquals(try await window.getAxRect(.nonCancellable), rect(100, 100, 400, 300))
+    }
+
     func testParseSize() {
         assertNil(parseCommand("place --size 363x363 top-right").errorOrNil)
         assertNil(parseCommand("place --size 363X200.5 center").errorOrNil)
