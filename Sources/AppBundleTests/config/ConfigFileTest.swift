@@ -28,14 +28,13 @@ final class ConfigFileTest: XCTestCase {
         XCTAssertNil(found().urlOrNil)
     }
 
-    func testFallsBackToAeroSpaceConfig() throws {
-        let aerospace = try create(".config/aerospace/aerospace.toml")
-        XCTAssertEqual(found().urlOrNil?.path, aerospace.path)
-    }
-
-    func testKafelConfigWinsOverAeroSpaceConfig() throws {
+    func testIgnoresAeroSpaceConfig() throws {
         _ = try create(".config/aerospace/aerospace.toml")
         _ = try create(".aerospace.toml")
+        XCTAssertNil(found().urlOrNil)
+    }
+
+    func testFindsKafelConfig() throws {
         let kafel = try create(".config/kafel/kafel.toml")
         XCTAssertEqual(found().urlOrNil?.path, kafel.path)
     }

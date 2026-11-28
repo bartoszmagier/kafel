@@ -18,8 +18,7 @@ final class ConfigTest: XCTestCase {
         let result = parseConfig("")
         assertEquals(result.errors, [])
         assertTrue(result.allowReloadConfig)
-        assertEquals(result.warnings.count, 1)
-        assertTrue(result.strWarnings.first?.starts(with: "[WARNING] The current 'config-version = 1' is outdated.") == true)
+        assertEquals(result.warnings, [])
     }
 
     func testParseDefaultConfig() {
@@ -29,39 +28,17 @@ final class ConfigTest: XCTestCase {
         assertEquals(result.warnings, [])
     }
 
-    func testConfigVersionOutOfBounds() {
+    func testRetiredConfigVersionWarns() {
         let result = parseConfig(
             """
-            config-version = 0
-            """,
-        )
-        assertTrue(result.allowReloadConfig)
-        assertEquals(result.strErrors, ["[ERROR] config-version: config-version must be in [1, 2] range"])
-    }
-
-    func testConfigVersionOutdatedWarning() {
-        let result = parseConfig(
-            """
-            config-version = 1
+            config-version = 2
             """,
         )
         assertTrue(result.allowReloadConfig)
         assertEquals(result.errors, [])
         assertEquals(result.strWarnings, [
-            "[WARNING] The current 'config-version = 1' is outdated. " +
-                "Please consider migrating to 'config-version = \(ConfigVersion.max)'. " +
-                "See https://nikitabobko.github.io/AeroSpace/guide#config-version for the migration guide.",
+            "[WARNING] config-version: Kafel doesn't use 'config-version': the AeroSpace 'config-version = 2' rules always apply. Please drop it from the config",
         ])
-    }
-
-    func testLatestConfigVersionNoWarning() {
-        let result = parseConfig(
-            """
-            config-version = \(ConfigVersion.max)
-            """,
-        )
-        assertEquals(result.errors, [])
-        assertEquals(result.warnings, [])
     }
 
     func testExecOnWorkspaceChangeDifferentTypesError() {
@@ -76,20 +53,20 @@ final class ConfigTest: XCTestCase {
     func testDuplicatedPersistentWorkspaces() {
         let errors = parseConfig(
             """
-            config-version = 2
             persistent-workspaces = ['a', 'a']
             """,
         ).strErrors
         assertEquals(errors, ["[ERROR] persistent-workspaces: Contains duplicated workspace names"])
     }
 
-    func testPersistentWorkspacesAreAvailableOnlySinceVersion2() {
-        let errors = parseConfig(
+    func testPersistentWorkspaces() {
+        let result = parseConfig(
             """
-            persistent-workspaces = ['a']
+            persistent-workspaces = ['a', 'b']
             """,
-        ).strErrors
-        assertEquals(errors, ["[ERROR] persistent-workspaces: This config option is only available since \'config-version = 2\'"])
+        )
+        assertEquals(result.errors, [])
+        assertEquals(Array(result.config.persistentWorkspaces), ["a", "b"])
     }
 
     func testWrongTypeForCommand() {
@@ -165,7 +142,7 @@ final class ConfigTest: XCTestCase {
         )
     }
 
-    func testPermanentWorkspaceNames() {
+    func testPersistentWorkspacesAreNotInferredFromBindings() {
         let result = parseConfig(
             """
             [mode.main.binding]
@@ -176,7 +153,7 @@ final class ConfigTest: XCTestCase {
             """,
         )
         assertEquals(result.errors, [])
-        assertEquals(result.config.persistentWorkspaces.sorted(), ["1", "2", "3", "4"])
+        assertEquals(Array(result.config.persistentWorkspaces), [])
     }
 
     func testUnknownTopLevelKeyParseError() {
@@ -655,26 +632,6 @@ final class ConfigTest: XCTestCase {
             bad,
             ["[ERROR] non-empty-workspaces-root-containers-layout-on-startup: \'non-empty-workspaces-root-containers-layout-on-startup\' is deprecated. Please drop it from your config"],
         )
-    }
-
-    func testOutdatedConfigVersionWarning() {
-        let result = parseConfig(
-            """
-            config-version = 1
-            """,
-        )
-        assertEquals(result.errors, [])
-        assertEquals(result.warnings.count, 1)
-        XCTAssertTrue(result.warnings[0].message.contains("'config-version = 1' is outdated"))
-
-        // config-version = 2 (the current max) should not produce the outdated warning
-        let v2 = parseConfig(
-            """
-            config-version = 2
-            """,
-        )
-        assertEquals(v2.errors, [])
-        assertEquals(v2.warnings, [])
     }
 
     func testTopLevelTypeIsNotTable() {

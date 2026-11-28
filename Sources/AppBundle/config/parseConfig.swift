@@ -90,7 +90,6 @@ extension ParserProtocol {
 }
 
 struct ConfigParserContext {
-    var configVersion: ConfigVersion
     var errors: [ConfigParseDiagnostic]
     var warnings: [ConfigParseDiagnostic]
 }
@@ -126,7 +125,7 @@ private let persistentWorkspacesKey = "persistent-workspaces"
 // 1. Does it make sense to have different value
 // 2. Prefer commands and commands flags over toml options if possible
 private let configParser: [String: any ParserProtocol<Config>] = [
-    configVersionConfigRootKey: Parser(\.configVersion, skipParsing(Config().configVersion)), // Parsed manually
+    configVersionConfigRootKey: Parser(\._retiredConfigVersion, warnRetiredConfigVersion),
 
     "after-login-command": Parser(\._afterLoginCommand, parseDeprecatedAfterLoginCommand),
     "after-startup-command": Parser(\.afterStartupCommand, parseShellOfCommandsForConfig),
@@ -256,14 +255,9 @@ struct ParseConfigResult {
         rawTable = [:]
     }
 
-    let configVersion: ConfigVersion = rawTable[configVersionConfigRootKey]
-        .flatMap { parseConfigVersion($0, .rootKey(configVersionConfigRootKey)).getOrNil(appendErrorTo: &errors.value) }
-        ?? .min
-
-    var c = ConfigParserContext(configVersion: configVersion, errors: errors.consume(), warnings: [ConfigParseDiagnostic]())
+    var c = ConfigParserContext(errors: errors.consume(), warnings: [ConfigParseDiagnostic]())
 
     var config = rawTable.parseTable(Config(), configParser, .emptyRoot, &c)
-    config.configVersion = configVersion
 
     if let mapping = rawTable[keyMappingConfigRootKey].flatMap({ parseKeyMapping($0, .rootKey(keyMappingConfigRootKey), &c) }) {
         config.keyMapping = mapping
@@ -272,21 +266,6 @@ struct ParseConfigResult {
     // Parse modeConfigRootKey after keyMappingConfigRootKey
     if let modes = rawTable[modeConfigRootKey].flatMap({ parseModes($0, .rootKey(modeConfigRootKey), &c, config.keyMapping.resolve()) }) {
         config.modes = modes
-    }
-
-    if config.configVersion <= ._1 {
-        if rawTable.keys.contains(persistentWorkspacesKey) {
-            c.errors += [.init(.rootKey(persistentWorkspacesKey), "This config option is only available since 'config-version = 2'")]
-        }
-        config.persistentWorkspaces = (config.modes.values.lazy
-            .flatMap { (mode: Mode) -> [HotkeyBinding] in Array(mode.bindings.values) }
-            .flatMap { (binding: HotkeyBinding) -> [String] in
-                let commands = binding.commands.flatten()
-                return commands.filterIsInstance(of: WorkspaceCommand.self).compactMap { $0.args.target.val.workspaceNameOrNil()?.raw } +
-                    commands.filterIsInstance(of: MoveNodeToWorkspaceCommand.self).compactMap { $0.args.target.val.workspaceNameOrNil()?.raw }
-            }
-            + (config.workspaceToMonitorForceAssignment).keys)
-            .toOrderedSet()
     }
 
     if config.enableNormalizationFlattenContainers {
@@ -307,12 +286,6 @@ struct ParseConfigResult {
             )]
         }
     }
-    if config.configVersion < .max {
-        let msg = "The current 'config-version = \(config.configVersion)' is outdated. " +
-            "Please consider migrating to 'config-version = \(ConfigVersion.max)'. " +
-            "See https://nikitabobko.github.io/AeroSpace/guide#config-version for the migration guide."
-        c.warnings.append(.init(.emptyRoot, msg))
-    }
     return ParseConfigResult(config: config, errors: c.errors, warnings: c.warnings)
 }
 
@@ -321,9 +294,8 @@ func parseIndentForNestedContainersWithTheSameOrientation(_ _: OrderedJson, _ ba
     return .failure(.init(backtrace, msg))
 }
 
-func parseConfigVersion(_ raw: OrderedJson, _ backtrace: ConfigBacktrace) -> ResOrConfigParseDiagnostic<ConfigVersion> {
-    parseInt(raw, backtrace)
-        .flatMap { ConfigVersion.init(rawValue: $0).toResult(.init(backtrace, "config-version must be in [\(ConfigVersion.min), \(ConfigVersion.max)] range")) }
+private func warnRetiredConfigVersion(_ raw: OrderedJson, _ backtrace: ConfigBacktrace, _ c: inout ConfigParserContext) {
+    c.warnings.append(.init(backtrace, "Kafel doesn't use 'config-version': the AeroSpace 'config-version = 2' rules always apply. Please drop it from the config"))
 }
 
 func parseInt(_ raw: OrderedJson, _ backtrace: ConfigBacktrace) -> ResOrConfigParseDiagnostic<Int> {

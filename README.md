@@ -1,14 +1,14 @@
 # Kafel
 
 Kafel (Polish for "tile") is a fork of [AeroSpace](https://github.com/nikitabobko/AeroSpace) by Nikita Bobko, an i3-like tiling window manager for macOS.
-It reads the same TOML config and adds more ways to place windows:
+Its config started from AeroSpace's TOML format (with the `config-version = 2` rules) and goes its own way from there. It adds more ways to place windows:
 
 - Computed layouts: `layout master-stack|centered-master|dwindle|grid`
 - Snapping windows to regions: `kafel place left-half left-third left-two-thirds`, or a custom region like `20%,0%,60%,100%`
 - Layout presets: a `[layout-presets.<name>]` config table, applied with `kafel apply-preset <name>`
 - Window rules with geometry: `run = 'place center'` in `[[on-window-detected]]`
 
-Kafel reads `~/.kafel.toml` or `~/.config/kafel/kafel.toml`, and falls back to your AeroSpace config if neither exists.
+Kafel reads `~/.kafel.toml` or `~/.config/kafel/kafel.toml`. It never reads or writes the AeroSpace config.
 It has its own bundle id (`com.bartoszmagier.kafel`), CLI (`kafel`) and IPC socket, so it can be installed next to AeroSpace.
 Run only one of the two at a time, though, because both react to the same keyboard shortcuts.
 

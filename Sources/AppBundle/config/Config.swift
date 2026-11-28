@@ -33,7 +33,7 @@ var defaultConfigUrl: URL {
 @MainActor var configUrl: URL = defaultConfigUrl
 
 struct Config: ConvenienceMutable {
-    var configVersion: ConfigVersion = ._1
+    var _retiredConfigVersion: Void = ()
     var _afterLoginCommand: [any Command] = []
     var afterStartupCommand: Shell<any Command> = .empty
     var _indentForNestedContainersWithTheSameOrientation: Void = ()
@@ -66,17 +66,6 @@ struct Config: ConvenienceMutable {
 
 struct FocusFollowsMouse: ConvenienceMutable {
     var enabled: Bool = false
-}
-
-enum ConfigVersion: Int, Comparable, CaseIterable, Sendable, CustomStringConvertible {
-    case _1 = 1
-    case _2 = 2
-
-    static let max = allCases.max().orDie()
-    static let min = allCases.min().orDie()
-    static func < (lhs: ConfigVersion, rhs: ConfigVersion) -> Bool { lhs.rawValue < rhs.rawValue }
-
-    var description: String { rawValue.description }
 }
 
 enum DefaultContainerOrientation: String {
