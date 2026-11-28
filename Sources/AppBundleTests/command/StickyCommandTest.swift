@@ -52,6 +52,41 @@ final class StickyCommandTest: XCTestCase {
         assertTrue(other.mostRecentWindowRecursive === editor)
     }
 
+    func testRaisedOnlyWhenFocusMovesToAnotherWindow() {
+        focusedWindowIdWhenStickyWindowsWereRaised = nil
+        let workspace = Workspace.get(byName: name)
+        let camera = TestWindow.new(id: 1, parent: workspace.floatingWindowsContainer)
+        camera.isSticky = true
+        let editor = TestWindow.new(id: 2, parent: workspace.rootTilingContainer)
+        let browser = TestWindow.new(id: 3, parent: workspace.rootTilingContainer)
+
+        assertEquals(editor.focusWindow(), true)
+        raiseStickyWindowsIfFocusMoved()
+        assertEquals(camera.raiseCountForTest, 1)
+
+        raiseStickyWindowsIfFocusMoved() // Focus didn't move, e.g. a refresh caused by the raise itself
+        assertEquals(camera.raiseCountForTest, 1)
+
+        assertEquals(browser.focusWindow(), true)
+        raiseStickyWindowsIfFocusMoved()
+        assertEquals(camera.raiseCountForTest, 2)
+
+        assertEquals(camera.focusWindow(), true) // Already in front when it's focused
+        raiseStickyWindowsIfFocusMoved()
+        assertEquals(camera.raiseCountForTest, 2)
+    }
+
+    func testStickyWindowsOnInvisibleWorkspacesAreNotRaised() {
+        focusedWindowIdWhenStickyWindowsWereRaised = nil
+        let hidden = Workspace.get(byName: "hidden")
+        let camera = TestWindow.new(id: 1, parent: hidden.floatingWindowsContainer)
+        camera.isSticky = true
+        assertEquals(TestWindow.new(id: 2, parent: Workspace.get(byName: name).rootTilingContainer).focusWindow(), true)
+
+        raiseStickyWindowsIfFocusMoved()
+        assertEquals(camera.raiseCountForTest, 0)
+    }
+
     func testStickySurvivesRestore() throws {
         let workspace = Workspace.get(byName: name)
         let camera = TestWindow.new(id: 1, parent: workspace.floatingWindowsContainer)

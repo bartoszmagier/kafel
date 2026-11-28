@@ -13,7 +13,7 @@ open class Window: TreeNode, Hashable {
     }
     /// The frame the app kept after Kafel last re-applied the placement
     var placementRefusedFrame: Rect? = nil
-    /// Visible on every workspace of its monitor. Only floating windows are sticky
+    /// Visible on every workspace of its monitor, in front of other windows. Only floating windows are sticky
     var isSticky: Bool = false
     /// Where a floating window goes back to when fullscreen is turned off
     var frameBeforeFullscreen: Rect? = nil
@@ -46,6 +46,7 @@ open class Window: TreeNode, Hashable {
     func isMacosMinimized(_ cm: CancellationMode) async throws -> Bool { false } // todo replace with enum MacOsWindowNativeState { normal, fullscreen, invisible }
     var isHiddenInCorner: Bool { die("Not implemented") }
     @MainActor func nativeFocus() { die("Not implemented") }
+    func raiseWithoutFocus() { die("Not implemented") }
     func getAxRect(_ cm: CancellationMode) async throws -> Rect? { die("Not implemented") }
     func getCenter(_ cm: CancellationMode) async throws -> CGPoint? { try await getAxRect(cm)?.center }
 

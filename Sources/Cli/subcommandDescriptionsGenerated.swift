@@ -38,7 +38,7 @@ let subcommandDescriptions = [
     ["  resize", "Resize the focused window"],
     ["  run-callback", "Run AeroSpace config callbacks on demand"],
     ["  split", "Split focused window"],
-    ["  sticky", "Keep a floating window visible on every workspace of its monitor"],
+    ["  sticky", "Keep a floating window visible on every workspace of its monitor, in front of other windows"],
     ["  subscribe", "Subscribe to AeroSpace events and receive notifications via socket"],
     ["  summon-workspace", "Move the requested workspace to the focused monitor."],
     ["  swap", "Swaps the focused window with another window."],

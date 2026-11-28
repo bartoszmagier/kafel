@@ -32,6 +32,7 @@ struct StickyCommand: Command {
             }
         }
         window.isSticky = newState
+        focusedWindowIdWhenStickyWindowsWereRaised = nil // Bring it to the front on the next layout pass, even though focus didn't move
         return .succ
     }
 }
@@ -47,6 +48,23 @@ func moveStickyWindowsToVisibleWorkspaces() {
             let mostRecent = target.mostRecentWindowRecursive
             window.bindAsFloatingWindow(to: target)
             mostRecent?.markAsMostRecentChild()
+        }
+    }
+}
+
+@MainActor var focusedWindowIdWhenStickyWindowsWereRaised: UInt32? = nil
+
+/// Sticky windows stay in front of other windows. macOS doesn't let a window manager change another app's window level,
+/// so they're raised again, without focusing them, whenever focus moves to another window. Only on focus changes:
+/// raising doesn't move focus, so it can't set off another raise.
+@MainActor
+func raiseStickyWindowsIfFocusMoved() {
+    let focused = focus.windowOrNil?.windowId
+    if focused == focusedWindowIdWhenStickyWindowsWereRaised { return }
+    focusedWindowIdWhenStickyWindowsWereRaised = focused
+    for workspace in Workspace.all where workspace.isVisible {
+        for window in workspace.floatingWindows where window.isSticky && window.windowId != focused {
+            window.raiseWithoutFocus()
         }
     }
 }

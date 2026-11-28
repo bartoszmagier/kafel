@@ -5,6 +5,7 @@ final class TestWindow: Window, CustomStringConvertible {
     private var _rect: Rect?
     var isMacosFullscreenForTest = false
     var axIdentifierForTest: String? = nil
+    var raiseCountForTest = 0
 
     @MainActor
     private init(_ id: UInt32, _ parent: NonLeafTreeNodeObject, _ adaptiveWeight: CGFloat, _ rect: Rect?, _ app: TestApp) {
@@ -26,6 +27,10 @@ final class TestWindow: Window, CustomStringConvertible {
     override func nativeFocus() {
         appForTests = TestApp.shared
         TestApp.shared.focusedWindow = self
+    }
+
+    override func raiseWithoutFocus() {
+        raiseCountForTest += 1
     }
 
     override func closeAxWindow() {

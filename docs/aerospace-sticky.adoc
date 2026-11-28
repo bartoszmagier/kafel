@@ -2,7 +2,7 @@
 include::util/man-attributes.adoc[]
 :manname: aerospace-sticky
 // tag::purpose[]
-:manpurpose: Keep a floating window visible on every workspace of its monitor
+:manpurpose: Keep a floating window visible on every workspace of its monitor, in front of other windows
 // end::purpose[]
 
 // =========================================================== Synopsis
@@ -21,6 +21,10 @@ aerospace sticky [-h|--help] [--window-id <window-id>] [--fail-if-noop] [on|off|
 
 A sticky window belongs to a monitor rather than a workspace.
 When the monitor switches to another workspace, the window comes along and stays where it is.
+
+It also stays in front of other windows.
+macOS doesn't let a window manager change another app's window level, so whenever focus moves to another window, Kafel brings sticky windows back to the front without focusing them: keyboard input stays in the window you clicked.
+That's best effort: a sticky window can disappear for a moment before it comes back.
 Only floating windows can be sticky: a tiling window becomes floating when it's made sticky, and `layout tiling` turns sticky off.
 
 Sticky windows survive Kafel restarts.
@@ -50,7 +54,7 @@ include::./util/conditional-examples-header.adoc[]
 * Switch sticky for the focused window: +
 `aerospace sticky`
 
-* Keep a camera window in the top-right corner of the MacBook screen on every workspace (in the config):
+* Keep a camera window in the top-right corner of the MacBook screen, in front of everything, on every workspace (in the config):
 +
 ----
 [[on-window-detected]]
