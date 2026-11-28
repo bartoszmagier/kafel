@@ -30,6 +30,7 @@ struct LegacyWindowDetectedCallbackMatcher: ConvenienceMutable, Equatable {
     var appId: String?
     var appNameRegexSubstring: CaseInsensitiveRegex?
     var windowTitleRegexSubstring: CaseInsensitiveRegex?
+    var windowAxIdentifier: String?
     var workspace: String?
     var duringAeroSpaceStartup: Bool?
 
@@ -43,6 +44,9 @@ struct LegacyWindowDetectedCallbackMatcher: ConvenienceMutable, Equatable {
         }
         if let windowTitleRegexSubstring {
             resultParts.append("windowTitleRegexSubstring=\"\(windowTitleRegexSubstring.origin)\"")
+        }
+        if let windowAxIdentifier {
+            resultParts.append("windowAxIdentifier=\"\(windowAxIdentifier)\"")
         }
         if let workspace {
             resultParts.append("workspace=\"\(workspace)\"")
@@ -78,6 +82,7 @@ private let matcherParsers: [String: any ParserProtocol<LegacyWindowDetectedCall
     "workspace": Parser(\.workspace, upcast(parseString)),
     "app-name-regex-substring": Parser(\.appNameRegexSubstring, upcast(parseCasInsensitiveRegex)),
     "window-title-regex-substring": Parser(\.windowTitleRegexSubstring, upcast(parseCasInsensitiveRegex)),
+    "window-ax-identifier": Parser(\.windowAxIdentifier, upcast(parseString)),
     "during-aerospace-startup": Parser(\.duringAeroSpaceStartup, upcast(parseBool)),
 ]
 

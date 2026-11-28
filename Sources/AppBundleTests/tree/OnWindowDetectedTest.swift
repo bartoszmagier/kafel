@@ -6,6 +6,31 @@ import XCTest
 final class OnWindowDetectedTest: XCTestCase {
     override func setUp() async throws { setUpWorkspacesForTests() }
 
+    func testMatchesWindowAxIdentifier() async {
+        let parsed = parseConfig(
+            """
+            [[on-window-detected]]
+            if.app-id = 'org.videolan.vlc'
+            if.window-ax-identifier = '_NS:9'
+            run = 'layout floating'
+            """,
+        )
+        assertEquals(parsed.errors, [])
+        config.onWindowDetected = parsed.config.onWindowDetected
+
+        let workspace = Workspace.get(byName: name)
+        let vlc = TestApp.withBundleId("org.videolan.vlc")
+        let player = TestWindow.new(id: 1, parent: workspace.rootTilingContainer, app: vlc)
+        player.axIdentifierForTest = "_NS:9"
+        let playlist = TestWindow.new(id: 2, parent: workspace.rootTilingContainer, app: vlc)
+        playlist.axIdentifierForTest = "_NS:122"
+
+        _ = await onWindowDetected(.defaultEnv, CmdIoImpl.emptyStdinIgnoringOut, player)
+        _ = await onWindowDetected(.defaultEnv, CmdIoImpl.emptyStdinIgnoringOut, playlist)
+        assertTrue(player.isFloating)
+        assertFalse(playlist.isFloating)
+    }
+
     func testMatcherCommandReceivesDetectedWindowId() async {
         let workspace = Workspace.get(byName: name)
         let focused = TestWindow.new(id: 1, parent: workspace.rootTilingContainer)

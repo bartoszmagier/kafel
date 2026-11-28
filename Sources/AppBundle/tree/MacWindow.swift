@@ -106,6 +106,7 @@ final class MacWindow: Window {
     }
 
     override func getTitle(_ cm: CancellationMode) async throws -> String { try await macApp.getAxTitle(windowId, cm) ?? "" }
+    override func getAxIdentifier(_ cm: CancellationMode) async throws -> String? { try await macApp.getAxIdentifier(windowId, cm) }
     override func isMacosFullscreen(_ cm: CancellationMode) async throws -> Bool { try await macApp.isMacosNativeFullscreen(windowId, cm) == true }
     override func isMacosMinimized(_ cm: CancellationMode) async throws -> Bool { try await macApp.isMacosNativeMinimized(windowId, cm) == true }
 
@@ -278,6 +279,9 @@ extension WindowDetectedCallback {
                     return false
                 }
                 if let regex = matcher.windowTitleRegexSubstring, (try? await window.getTitle(.nonCancellable))?.contains(caseInsensitiveRegex: regex) != true {
+                    return false
+                }
+                if let identifier = matcher.windowAxIdentifier, (try? await window.getAxIdentifier(.nonCancellable)) != identifier {
                     return false
                 }
                 if let appId = matcher.appId, appId != window.app.rawAppBundleId {

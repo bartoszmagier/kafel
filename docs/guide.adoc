@@ -574,6 +574,19 @@ There are several ways to know `app-bundle-id`:
 IMPORTANT: Some windows initialize their title after the window appears.
 `window-title-regex-substring` may not work as expected for such windows
 
+Some apps open several windows with the same title.
+Kafel can tell them apart by their accessibility identifier, which `kafel debug-windows --window-id <window-id>` shows as `AXIdentifier`:
+
+[source,toml]
+----
+[[on-window-detected]]
+if.app-id = 'org.videolan.vlc'
+if.window-ax-identifier = '_NS:9' # VLC's video window, not its playlist
+run = 'place --size 363x363 top-right'
+----
+
+Identifiers are set by the app, so an app update may change them.
+
 Examples of automations:
 
 * Assign apps on particular workspaces

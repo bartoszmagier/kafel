@@ -4,6 +4,7 @@ import AppKit
 final class TestWindow: Window, CustomStringConvertible {
     private var _rect: Rect?
     var isMacosFullscreenForTest = false
+    var axIdentifierForTest: String? = nil
 
     @MainActor
     private init(_ id: UInt32, _ parent: NonLeafTreeNodeObject, _ adaptiveWeight: CGFloat, _ rect: Rect?, _ app: TestApp) {
@@ -32,6 +33,8 @@ final class TestWindow: Window, CustomStringConvertible {
     }
 
     override func getTitle(_ cm: CancellationMode) async throws -> String { description }
+
+    override func getAxIdentifier(_ cm: CancellationMode) async throws -> String? { axIdentifierForTest }
 
     @MainActor override func getAxRect(_ cm: CancellationMode) async throws -> Rect? { // todo change to not Optional
         _rect

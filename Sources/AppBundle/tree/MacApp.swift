@@ -244,6 +244,12 @@ final class MacApp: AbstractApp {
         }
     }
 
+    func getAxIdentifier(_ windowId: UInt32, _ cm: CancellationMode) async throws -> String? {
+        try await withWindow(windowId, cm) { window, job in
+            window.get(Ax.identifierAttr)
+        }
+    }
+
     func isMacosNativeFullscreen(_ windowId: UInt32, _ cm: CancellationMode) async throws -> Bool? {
         try await withWindow(windowId, cm) { window, job in
             window.get(Ax.isFullscreenAttr)
