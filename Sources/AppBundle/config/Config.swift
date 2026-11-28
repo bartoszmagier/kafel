@@ -68,6 +68,6 @@ struct FocusFollowsMouse: ConvenienceMutable {
     var enabled: Bool = false
 }
 
-enum DefaultContainerOrientation: String {
+enum DefaultContainerOrientation: String, CaseIterable {
     case horizontal, vertical, auto
 }

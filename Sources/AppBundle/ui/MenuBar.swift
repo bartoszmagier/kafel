@@ -50,6 +50,7 @@ public func menuBar(viewModel: TrayMenuModel) -> some Scene { // todo should it 
                 }
             }.keyboardShortcut("E", modifiers: .command)
             getExperimentalUISettingsMenu(viewModel: viewModel)
+            SettingsButton()
             openConfigButton()
             reloadConfigButton(warningsAsErrors: false)
         } else {
@@ -83,19 +84,12 @@ public func menuBar(viewModel: TrayMenuModel) -> some Scene { // todo should it 
 func openConfigButton(showShortcutGroup: Bool = false) -> some View {
     let editor = getTextEditorToOpenConfig()
     let button = Button("Open config in '\(editor.lastPathComponent)'") {
-        let fallbackConfig: URL = FileManager.default.homeDirectoryForCurrentUser.appending(path: configDotfileName)
-        switch findCustomConfigUrl() {
-            case .file(let url):
-                url.open(with: editor)
-            case .noCustomConfigExists:
-                _ = try? FileManager.default.copyItem(atPath: defaultConfigUrl.path, toPath: fallbackConfig.path)
-                fallbackConfig.open(with: editor)
-            case .ambiguousConfigError:
-                fallbackConfig.open(with: editor)
-        }
-    }.keyboardShortcut(",", modifiers: .command)
+        let url = customConfigUrlCreatingIfNeeded()
+            ?? FileManager.default.homeDirectoryForCurrentUser.appending(path: configDotfileName)
+        url.open(with: editor)
+    }
     switch showShortcutGroup {
-        case true: shortcutGroup(label: Text("⌘ ,"), content: button)
+        case true: shortcutGroup(label: Text("Config file"), content: button)
         case false: button
     }
 }
