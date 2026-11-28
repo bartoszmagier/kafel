@@ -238,6 +238,7 @@ private struct SettingRow: View {
                     get: { model.fileConfig[keyPath: keyPath] },
                     set: { model.set(setting.path, literal: String(max(0, $0))) },
                 ), format: .number)
+                .textFieldStyle(.roundedBorder)
                 .multilineTextAlignment(.trailing)
                 .frame(width: 70)
                 .labelsHidden()
@@ -249,8 +250,9 @@ private struct SettingRow: View {
                 )) {
                     ForEach(options, id: \.self) { Text($0).tag($0) }
                 }
+                .pickerStyle(.menu)
                 .labelsHidden()
-                .frame(width: 180)
+                .fixedSize()
         }
     }
 }
@@ -328,6 +330,7 @@ private struct GapsSection: View {
 
     private func gapCell(value: Int?, placeholder: String, onCommit: @escaping (Int?) -> Void) -> some View {
         TextField(placeholder, value: Binding(get: { value }, set: { onCommit($0.map { max(0, $0) }) }), format: .number)
+            .textFieldStyle(.roundedBorder)
             .multilineTextAlignment(.trailing)
             .frame(width: 60)
             .id(model.revision)
