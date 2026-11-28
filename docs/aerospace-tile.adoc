@@ -1,0 +1,50 @@
+= aerospace-tile(1)
+include::util/man-attributes.adoc[]
+:manname: aerospace-tile
+// tag::purpose[]
+:manpurpose: Move a window to the left, right or center of its workspace's tiling layout
+// end::purpose[]
+
+// =========================================================== Synopsis
+== Synopsis
+[verse]
+// tag::synopsis[]
+aerospace tile [-h|--help] [--window-id <window-id>] (left|right|top|bottom|center)
+
+// end::synopsis[]
+
+// =========================================================== Description
+== Description
+
+// tag::body[]
+{manpurpose}
+
+Unlike `place`, the window stays tiled, or becomes tiled if it was floating.
+A window inside a nested container moves to the top level of the workspace.
+What the position means depends on the workspace's layout:
+
+* `left` (or `top`): the first window in `tiles`, `accordion`, `grid` and `dwindle`, the master in `master-stack`, the left column in `centered-master`
+* `right` (or `bottom`): the last window in `tiles`, `accordion`, `grid` and `dwindle`, the top of the stack in `master-stack`, the right column in `centered-master`
+* `center`: the master of `centered-master`. Other layouts are switched to `centered-master` first, because they have no center
+
+// =========================================================== Options
+include::./util/conditional-options-header.adoc[]
+
+-h, --help:: Print help
+
+--window-id <window-id>::
+include::./util/window-id-flag-desc.adoc[]
+
+// =========================================================== Examples
+include::./util/conditional-examples-header.adoc[]
+
+* Make the focused window the master of a `master-stack` layout: +
+`aerospace tile left`
+
+* Put the focused window in the middle of an ultrawide monitor: +
+`aerospace tile center`
+
+// end::body[]
+
+// =========================================================== Footer
+include::./util/man-footer.adoc[]

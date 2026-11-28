@@ -302,6 +302,13 @@ include::aerospace-test-not.adoc[tags=purpose]
 include::aerospace-test-not.adoc[tags=body]
 
 
+== tile
+----
+include::aerospace-tile.adoc[tags=synopsis]
+----
+include::aerospace-tile.adoc[tags=purpose]
+include::aerospace-tile.adoc[tags=body]
+
 == summon-workspace
 ----
 include::./aerospace-summon-workspace.adoc[tags=synopsis]

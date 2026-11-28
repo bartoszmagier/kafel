@@ -173,6 +173,9 @@ let test_help_generated = """
     USAGE: test [-h|--help] <lhs> = <rhs>
        OR: test [-h|--help] <lhs> ~= <rhs>
     """
+let tile_help_generated = """
+    USAGE: tile [-h|--help] [--window-id <window-id>] (left|right|top|bottom|center)
+    """
 let trigger_binding_help_generated = """
     USAGE: trigger-binding [-h|--help] --mode <mode-id> [--] <binding>
     """
