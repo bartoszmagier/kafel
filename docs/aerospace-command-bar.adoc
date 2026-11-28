@@ -1,0 +1,44 @@
+= aerospace-command-bar(1)
+include::util/man-attributes.adoc[]
+:manname: aerospace-command-bar
+// tag::purpose[]
+:manpurpose: Open a search bar to switch to any window by typing
+// end::purpose[]
+
+// =========================================================== Synopsis
+== Synopsis
+[verse]
+// tag::synopsis[]
+aerospace command-bar [-h|--help]
+
+// end::synopsis[]
+
+// =========================================================== Description
+== Description
+
+// tag::body[]
+{manpurpose}
+
+Type part of an app name, a window title or a workspace name, and press Enter to focus that window.
+Kafel switches workspace and monitor if needed.
+
+* Matching ignores case and diacritics, and understands prefixes, word starts, acronyms ("vsc" finds Visual Studio Code) and letters in order ("zd" finds Zed). Every word of the query has to match.
+* Recently used windows rank higher, and so do apps you picked for the same query before. Those learned picks fade after a couple of weeks without use.
+* With nothing typed, windows are listed most recent first, with the focused window last, so Enter switches back to the previous window.
+* The best match is completed in gray: Tab accepts it. ↑ and ↓ move the selection, Escape closes the bar.
+
+// =========================================================== Options
+include::./util/conditional-options-header.adoc[]
+
+-h, --help:: Print help
+
+// =========================================================== Examples
+include::./util/conditional-examples-header.adoc[]
+
+* Open the bar with alt-space (in the config): +
+`alt-space = 'command-bar'`
+
+// end::body[]
+
+// =========================================================== Footer
+include::./util/man-footer.adoc[]

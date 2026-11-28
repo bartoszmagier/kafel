@@ -33,6 +33,13 @@ include::aerospace-close-all-windows-but-current.adoc[tags=synopsis]
 include::aerospace-close-all-windows-but-current.adoc[tags=purpose]
 include::aerospace-close-all-windows-but-current.adoc[tags=body]
 
+== command-bar
+----
+include::aerospace-command-bar.adoc[tags=synopsis]
+----
+include::aerospace-command-bar.adoc[tags=purpose]
+include::aerospace-command-bar.adoc[tags=body]
+
 == config
 ----
 include::aerospace-config.adoc[tags=synopsis]

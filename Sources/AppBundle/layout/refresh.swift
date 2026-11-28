@@ -202,6 +202,7 @@ private func layoutWorkspaces() async throws {
         }
     }
     raiseStickyWindowsIfFocusMoved()
+    recordFocusedWindowForCommandBar()
 }
 
 @MainActor
