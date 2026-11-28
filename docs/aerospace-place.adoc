@@ -9,7 +9,7 @@ include::util/man-attributes.adoc[]
 == Synopsis
 [verse]
 // tag::synopsis[]
-aerospace place [-h|--help] [--window-id <window-id>] (<region>)...
+aerospace place [-h|--help] [--window-id <window-id>] [--size <width>x<height>] (<region>)...
 
 // end::synopsis[]
 
@@ -34,6 +34,11 @@ include::./util/conditional-options-header.adoc[]
 
 --window-id <window-id>::
 include::./util/window-id-flag-desc.adoc[]
+
+--size <width>x<height>::
+Give the window this exact size in points, instead of the size of the region.
+The region decides where the window goes: it's pushed against the monitor edges the region touches, and centered along the others.
+For example, `top-right` puts it in the top-right corner, `left-half` against the left edge, and `center` in the middle.
 
 // =========================================================== Arguments
 include::./util/conditional-arguments-header.adoc[]
@@ -60,6 +65,9 @@ include::./util/conditional-examples-header.adoc[]
 
 * Put the focused window in the middle 60% of an ultrawide monitor: +
 `aerospace place 20%,0%,60%,100%`
+
+* Put a 363×363 window in the top-right corner: +
+`aerospace place --size 363x363 top-right`
 
 * Float and center Numi with a fixed region whenever it opens (in the config):
 +

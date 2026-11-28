@@ -15,7 +15,8 @@ struct PlaceCommand: Command {
             case .macosPopupWindowsContainer, .unbound:
                 return .fail(io.err(bugPrompt()))
         }
-        let regions = args.regions.val
+        let regions = args.size.map { size in args.regions.val.map { .sized($0, width: size.width, height: size.height) } }
+            ?? args.regions.val
         let monitor = target.workspace.workspaceMonitor
         let windowSize = await window.sizeForPlacement()
         let candidates = regions.map { $0.rect(on: monitor, windowSize: windowSize) }
@@ -52,6 +53,10 @@ extension PlacementRegion {
     @MainActor
     func rect(on monitor: Monitor, windowSize: CGSize?) -> Rect? {
         let area = monitor.visibleRectPaddedByOuterGaps
+        if case .sized(let region, let width, let height) = self {
+            let size = CGSize(width: min(width, area.width), height: min(height, area.height))
+            return region.rect(on: monitor, windowSize: size)?.aligning(size, towardEdgesOf: area)
+        }
         if let f = fractions {
             let region = Rect(
                 topLeftX: area.minX + area.width * f.x,
@@ -76,6 +81,23 @@ extension PlacementRegion {
 }
 
 extension Rect {
+    /// A rect of `size` inside this one, pushed against the edges of `area` that this rect touches, and centered otherwise
+    func aligning(_ size: CGSize, towardEdgesOf area: Rect) -> Rect {
+        func start(_ min: CGFloat, _ max: CGFloat, _ areaMin: CGFloat, _ areaMax: CGFloat, _ length: CGFloat) -> CGFloat {
+            let touchesStart = abs(min - areaMin) < 0.5
+            let touchesEnd = abs(max - areaMax) < 0.5
+            if touchesStart && !touchesEnd { return min }
+            if touchesEnd && !touchesStart { return max - length }
+            return min + (max - min - length) / 2
+        }
+        return Rect(
+            topLeftX: start(minX, maxX, area.minX, area.maxX, size.width),
+            topLeftY: start(minY, maxY, area.minY, area.maxY, size.height),
+            width: size.width,
+            height: size.height,
+        )
+    }
+
     /// Apps like terminals snap their size to a character grid, so exact equality never holds after a resize
     func isApproximately(_ other: Rect, tolerance: CGFloat = 20) -> Bool {
         abs(minX - other.minX) <= tolerance && abs(minY - other.minY) <= tolerance &&

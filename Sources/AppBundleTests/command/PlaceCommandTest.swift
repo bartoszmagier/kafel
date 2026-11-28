@@ -92,6 +92,43 @@ final class PlaceCommandTest: XCTestCase {
         assertEquals(focus.windowOrNil?.windowId, 1)
     }
 
+    func testFixedSizeGoesToTheCornerTheRegionTouches() async throws {
+        let workspace = Workspace.get(byName: name)
+        let window = TestWindow.new(id: 1, parent: workspace.floatingWindowsContainer, rect: rect(100, 100, 400, 300))
+        assertEquals(window.focusWindow(), true)
+
+        try await runCmd("place --size 363x363 top-right")
+        assertEquals(try await window.getAxRect(.nonCancellable), rect(1557, 0, 363, 363))
+        assertEquals(window.placement, .sized(.named(.topRight), width: 363, height: 363))
+
+        try await runCmd("place --size 363x363 left-half")
+        assertEquals(try await window.getAxRect(.nonCancellable), rect(0, 358.5, 363, 363))
+
+        try await runCmd("place --size 363x363 center")
+        assertEquals(try await window.getAxRect(.nonCancellable), rect(778.5, 358.5, 363, 363))
+    }
+
+    func testFixedSizeRespectsOuterGapsAndIsCappedAtTheMonitor() async throws {
+        config.gaps = Gaps(inner: .init(vertical: 20, horizontal: 10), outer: .init(left: 5, bottom: 5, top: 5, right: 5))
+        let workspace = Workspace.get(byName: name)
+        let window = TestWindow.new(id: 1, parent: workspace.floatingWindowsContainer, rect: rect(100, 100, 400, 300))
+        assertEquals(window.focusWindow(), true)
+
+        try await runCmd("place --size 363x363 top-right")
+        assertEquals(try await window.getAxRect(.nonCancellable), rect(1552, 5, 363, 363))
+
+        try await runCmd("place --size 5000x200 bottom-left")
+        assertEquals(try await window.getAxRect(.nonCancellable), rect(5, 875, 1910, 200))
+    }
+
+    func testParseSize() {
+        assertNil(parseCommand("place --size 363x363 top-right").errorOrNil)
+        assertNil(parseCommand("place --size 363X200.5 center").errorOrNil)
+        assertTrue(parseCommand("place --size 363 top-right").errorOrNil?.contains("Use <width>x<height>") == true)
+        assertTrue(parseCommand("place --size 0x10 top-right").errorOrNil?.contains("Use <width>x<height>") == true)
+        assertEquals(PlacementRegion.sized(.named(.topRight), width: 363, height: 363).description, "top-right (363x363)")
+    }
+
     func testLayoutTilingForgetsPlacement() async throws {
         let workspace = Workspace.get(byName: name)
         let window = TestWindow.new(id: 1, parent: workspace.floatingWindowsContainer, rect: rect(100, 100, 400, 300))

@@ -137,7 +137,7 @@ let move_help_generated = """
                 [--fail-if-macos-native-fullscreen] (left|down|up|right)
     """
 let place_help_generated = """
-    USAGE: place [-h|--help] [--window-id <window-id>] (<region>)...
+    USAGE: place [-h|--help] [--window-id <window-id>] [--size <width>x<height>] (<region>)...
     """
 let reload_config_help_generated = """
     USAGE: reload-config [-h|--help] [--no-gui] [--dry-run] [--warnings-as-errors]

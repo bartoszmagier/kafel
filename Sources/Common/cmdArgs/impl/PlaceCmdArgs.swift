@@ -6,11 +6,13 @@ public struct PlaceCmdArgs: CmdArgs {
         help: place_help_generated,
         flags: [
             "--window-id": windowIdSubArgParser(),
+            "--size": singleValueSubArgParser(\.size, "<width>x<height>", PlacementSize.parse),
         ],
         posArgs: [newMandatoryPosArgParser(\.regions, parseRegions, placeholder: "<region>...")],
     )
 
     public var regions: Lateinit<[PlacementRegion]> = .uninitialized
+    public var size: PlacementSize? = nil
 
     public init(rawArgs: [String], regions: [PlacementRegion]) {
         self.commonState = .init(rawArgs.slice)

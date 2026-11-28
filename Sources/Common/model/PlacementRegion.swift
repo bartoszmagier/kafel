@@ -4,6 +4,8 @@ public enum PlacementRegion: Equatable, Sendable, Codable, CustomStringConvertib
     case named(NamedPlacementRegion)
     /// Fractions of the monitor's visible area, top-left origin
     case fraction(x: Double, y: Double, width: Double, height: Double)
+    /// A window of a fixed size in points, pushed against the monitor edges that the region touches
+    indirect case sized(PlacementRegion, width: Double, height: Double)
 
     public static func parse(_ raw: String) -> ResOrStr<PlacementRegion> {
         if let named = NamedPlacementRegion(rawValue: raw) {
@@ -30,6 +32,7 @@ public enum PlacementRegion: Equatable, Sendable, Codable, CustomStringConvertib
         switch self {
             case .fraction(let x, let y, let width, let height): (x, y, width, height)
             case .named(let named): named.fractions
+            case .sized: nil
         }
     }
 
@@ -38,7 +41,31 @@ public enum PlacementRegion: Equatable, Sendable, Codable, CustomStringConvertib
             case .named(let named): named.rawValue
             case .fraction(let x, let y, let width, let height):
                 [x, y, width, height].map(formatAsPercent).joined(separator: ",")
+            case .sized(let region, let width, let height):
+                "\(region) (\(PlacementSize(width: width, height: height)))"
         }
+    }
+}
+
+public struct PlacementSize: Equatable, Sendable, CustomStringConvertible {
+    public let width: Double
+    public let height: Double
+
+    public init(width: Double, height: Double) {
+        self.width = width
+        self.height = height
+    }
+
+    public static func parse(_ raw: String) -> ResOrStr<PlacementSize> {
+        let parts = raw.lowercased().split(separator: "x", omittingEmptySubsequences: false).compactMap { Double($0) }
+        guard parts.count == 2, parts[0] > 0, parts[1] > 0 else {
+            return .failure("Can't parse size '\(raw)'. Use <width>x<height> in points, e.g. 363x363")
+        }
+        return .success(PlacementSize(width: parts[0], height: parts[1]))
+    }
+
+    public var description: String {
+        [width, height].map { $0 == $0.rounded() ? String(Int($0)) : String($0) }.joined(separator: "x")
     }
 }
 
