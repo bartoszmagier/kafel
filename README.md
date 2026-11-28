@@ -1,3 +1,23 @@
+# Kafel
+
+Kafel (Polish for "tile") is a fork of [AeroSpace](https://github.com/nikitabobko/AeroSpace) by Nikita Bobko, an i3-like tiling window manager for macOS.
+It reads the same TOML config and adds more ways to place windows:
+
+- Computed layouts: `layout master-stack|centered-master|dwindle|grid`
+- Snapping windows to regions: `kafel place left-half left-third left-two-thirds`, or a custom region like `20%,0%,60%,100%`
+- Layout presets: a `[layout-presets.<name>]` config table, applied with `kafel apply-preset <name>`
+- Window rules with geometry: `run = 'place center'` in `[[on-window-detected]]`
+
+Kafel reads `~/.kafel.toml` or `~/.config/kafel/kafel.toml`, and falls back to your AeroSpace config if neither exists.
+It has its own bundle id (`com.bartoszmagier.kafel`), CLI (`kafel`) and IPC socket, so it can be installed next to AeroSpace.
+Run only one of the two at a time, though, because both react to the same keyboard shortcuts.
+
+Build the app with `script/build-kafel-app.sh` (output in `.release/`). Set `KAFEL_CODESIGN_IDENTITY` to a code signing identity to keep the Accessibility permission across rebuilds.
+
+The rest of this README is AeroSpace's. Its documentation applies to Kafel, with the `aerospace` command replaced by `kafel`.
+
+---
+
 # AeroSpace Beta [![Build](https://github.com/nikitabobko/AeroSpace/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/nikitabobko/AeroSpace/actions/workflows/build.yml)
 
 <img src="./resources/Assets.xcassets/AppIcon.appiconset/icon.png" width="40%" align="right">

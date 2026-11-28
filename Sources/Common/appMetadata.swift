@@ -1,8 +1,9 @@
-public let stableAeroSpaceAppId: String = "bobko.aerospace"
+public let stableAeroSpaceAppId: String = "com.bartoszmagier.kafel"
+public let cliName: String = "kafel"
 #if DEBUG
-    public let aeroSpaceAppId: String = "bobko.aerospace.debug"
-    public let aeroSpaceAppName: String = "AeroSpace-Debug"
+    public let aeroSpaceAppId: String = "com.bartoszmagier.kafel.debug"
+    public let aeroSpaceAppName: String = "Kafel-Debug"
 #else
     public let aeroSpaceAppId: String = stableAeroSpaceAppId
-    public let aeroSpaceAppName: String = "AeroSpace"
+    public let aeroSpaceAppName: String = "Kafel"
 #endif
