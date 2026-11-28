@@ -1,7 +1,7 @@
 import AppKit
 import Common
 
-struct Rect: ConvenienceMutable, AeroAny, Equatable {
+struct Rect: ConvenienceMutable, AeroAny, Equatable, Codable {
     var topLeftX: CGFloat
     var topLeftY: CGFloat
 

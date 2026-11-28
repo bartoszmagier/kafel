@@ -1,6 +1,6 @@
 import Foundation
 
-public enum PlacementRegion: Equatable, Sendable, CustomStringConvertible {
+public enum PlacementRegion: Equatable, Sendable, Codable, CustomStringConvertible {
     case named(NamedPlacementRegion)
     /// Fractions of the monitor's visible area, top-left origin
     case fraction(x: Double, y: Double, width: Double, height: Double)
@@ -42,7 +42,7 @@ public enum PlacementRegion: Equatable, Sendable, CustomStringConvertible {
     }
 }
 
-public enum NamedPlacementRegion: String, CaseIterable, Equatable, Sendable {
+public enum NamedPlacementRegion: String, CaseIterable, Equatable, Sendable, Codable {
     case leftHalf = "left-half", rightHalf = "right-half", topHalf = "top-half", bottomHalf = "bottom-half"
     case leftThird = "left-third", centerThird = "center-third", rightThird = "right-third"
     case leftTwoThirds = "left-two-thirds", rightTwoThirds = "right-two-thirds"

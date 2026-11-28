@@ -56,7 +56,7 @@ extension TilingContainer {
     }
 }
 
-enum Layout: String, CaseIterable {
+enum Layout: String, CaseIterable, Codable {
     case tiles
     case accordion
     case masterStack = "master-stack"
