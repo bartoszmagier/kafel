@@ -61,6 +61,7 @@ struct Config: ConvenienceMutable {
     var modes: [String: Mode] = [:]
     var onWindowDetected: [WindowDetectedCallback] = []
     var layoutPresets: [String: LayoutPreset] = [:]
+    var workspacePresets: [String: String] = [:]
     var onModeChanged: Shell<any Command> = .empty
 }
 

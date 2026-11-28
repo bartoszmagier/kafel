@@ -31,6 +31,27 @@ func parseLayoutPresets(_ raw: OrderedJson, _ backtrace: ConfigBacktrace, _ c: i
     return result
 }
 
+func parseWorkspacePresets(_ raw: OrderedJson, _ backtrace: ConfigBacktrace, _ c: inout ConfigParserContext) -> [String: String] {
+    guard let rawTable = raw.asDictOrNil else {
+        c.errors += [expectedActualTypeDiagnostic(expected: .table, actual: raw.tomlType, backtrace)]
+        return [:]
+    }
+    var result: [String: String] = [:]
+    for (workspace, rawPreset) in rawTable {
+        if let preset = parseString(rawPreset, backtrace + .key(workspace)).getOrNil(appendErrorTo: &c.errors) {
+            result[workspace] = preset
+        }
+    }
+    return result
+}
+
+/// Runs after the whole config is parsed, because TOML tables can come in any order
+func validateWorkspacePresets(_ config: Config, _ c: inout ConfigParserContext) {
+    for (workspace, preset) in config.workspacePresets.sorted(by: { $0.key < $1.key }) where config.layoutPresets[preset] == nil {
+        c.errors.append(.init(.rootKey("workspace-presets") + .key(workspace), "Unknown layout preset '\(preset)'. Define it in [layout-presets.\(preset)]"))
+    }
+}
+
 private func parsePresetOrientation(_ raw: OrderedJson, _ backtrace: ConfigBacktrace) -> ResOrConfigParseDiagnostic<Orientation?> {
     parseString(raw, backtrace).flatMap {
         switch $0 {

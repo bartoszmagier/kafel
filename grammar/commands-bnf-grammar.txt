@@ -8,7 +8,7 @@ aerospace -h;
 
 <subcommand> ::=
 
-    apply-preset [--workspace <workspace>] <preset_name>
+    apply-preset [--workspace <workspace>] [<preset_name>]
 
     | balance-sizes [--workspace <workspace>]
 

@@ -157,6 +157,7 @@ private let configParser: [String: any ParserProtocol<Config>] = [
     "workspace-to-monitor-force-assignment": Parser(\.workspaceToMonitorForceAssignment, parseWorkspaceToMonitorAssignment),
     "on-window-detected": Parser(\.onWindowDetected, parseOnWindowDetectedArray),
     "layout-presets": Parser(\.layoutPresets, parseLayoutPresets),
+    "workspace-presets": Parser(\.workspacePresets, parseWorkspacePresets),
 
     // Deprecated
     "non-empty-workspaces-root-containers-layout-on-startup": Parser(\._nonEmptyWorkspacesRootContainersLayoutOnStartup, parseStartupRootContainerLayout),
@@ -258,6 +259,7 @@ struct ParseConfigResult {
     var c = ConfigParserContext(errors: errors.consume(), warnings: [ConfigParseDiagnostic]())
 
     var config = rawTable.parseTable(Config(), configParser, .emptyRoot, &c)
+    validateWorkspacePresets(config, &c)
 
     if let mapping = rawTable[keyMappingConfigRootKey].flatMap({ parseKeyMapping($0, .rootKey(keyMappingConfigRootKey), &c) }) {
         config.keyMapping = mapping

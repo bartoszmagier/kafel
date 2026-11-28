@@ -2,7 +2,7 @@
 // TO REGENERATE THE FILE RUN generate.sh
 
 let apply_preset_help_generated = """
-    USAGE: apply-preset [-h|--help] [--workspace <workspace>] <preset-name>
+    USAGE: apply-preset [-h|--help] [--workspace <workspace>] [<preset-name>]
     """
 let balance_sizes_help_generated = """
     USAGE: balance-sizes [-h|--help] [--workspace <workspace>]

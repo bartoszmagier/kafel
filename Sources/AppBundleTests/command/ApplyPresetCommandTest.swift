@@ -103,6 +103,49 @@ final class ApplyPresetCommandTest: XCTestCase {
         assertTrue(majorKeys.stdout.joined().contains("layout-presets"))
     }
 
+    func testWorkspacePresetsConfig() {
+        let parsed = parseConfig(presetsToml + "\n[workspace-presets]\nU = 'coding'\nM = 'even'\n")
+        assertEquals(parsed.errors, [])
+        assertEquals(parsed.config.workspacePresets, ["U": "coding", "M": "even"])
+
+        let broken = parseConfig(presetsToml + "\n[workspace-presets]\nU = 'codign'\n")
+        assertEquals(broken.strErrors, ["[ERROR] workspace-presets.U: Unknown layout preset 'codign'. Define it in [layout-presets.codign]"])
+    }
+
+    func testApplyPresetWithoutNameUsesTheWorkspacesPreset() async throws {
+        let parsed = parseConfig(presetsToml + "\n[workspace-presets]\n\(tomlQuotedKey(name)) = 'even'\n")
+        config.layoutPresets = parsed.config.layoutPresets
+        config.workspacePresets = parsed.config.workspacePresets
+        let root = Workspace.get(byName: name).rootTilingContainer.apply {
+            assertEquals(TestWindow.new(id: 1, parent: $0).focusWindow(), true)
+            TestWindow.new(id: 2, parent: $0)
+        }
+        try await runCmd("apply-preset")
+        assertEquals(root.layout, .grid)
+    }
+
+    func testApplyPresetWithoutNameOnUnmappedWorkspace() async {
+        config.layoutPresets = parseConfig(presetsToml).config.layoutPresets
+        Workspace.get(byName: name).rootTilingContainer.apply {
+            assertEquals(TestWindow.new(id: 1, parent: $0).focusWindow(), true)
+        }
+        let result = await parseCommand("apply-preset").cmdOrDie.run(.defaultEnv, .emptyStdin)
+        assertNotEquals(result.exitCode.rawValue, 0)
+        assertEquals(result.stderr, ["Workspace '\(name)' has no preset. Pass a preset name, or map one in [workspace-presets]"])
+    }
+
+    func testNewWindowOnMappedWorkspaceIsArranged() async throws {
+        let parsed = parseConfig(presetsToml + "\n[workspace-presets]\n\(tomlQuotedKey(name)) = 'coding'\n")
+        config.layoutPresets = parsed.config.layoutPresets
+        config.workspacePresets = parsed.config.workspacePresets
+        let root = Workspace.get(byName: name).rootTilingContainer.apply {
+            TestWindow.new(id: 1, parent: $0, app: terminal)
+        }
+        let zed = TestWindow.new(id: 2, parent: root, app: editor)
+        _ = await onWindowDetected(.defaultEnv, CmdIoImpl.emptyStdinIgnoringOut, zed)
+        assertEquals(root.layoutDescription, .computed(.masterStack, .v, [.window(2), .window(1)]))
+    }
+
     func testUnknownPreset() async {
         config.layoutPresets = parseConfig(presetsToml).config.layoutPresets
         let result = await parseCommand("apply-preset nope").cmdOrDie.run(.defaultEnv, .emptyStdin)

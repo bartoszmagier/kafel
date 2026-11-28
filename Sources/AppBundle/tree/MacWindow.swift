@@ -260,6 +260,13 @@ func onWindowDetected(_ env: CmdEnv, _ io: CmdIo, _ window: Window) async -> Int
         appBundleId: window.app.rawAppBundleId,
         appName: window.app.name,
     ))
+    let exitCode = await runWindowDetectedCallbacks(env, io, window)
+    await applyWorkspacePreset(afterDetecting: window)
+    return exitCode
+}
+
+@MainActor
+private func runWindowDetectedCallbacks(_ env: CmdEnv, _ io: CmdIo, _ window: Window) async -> Int32ExitCode {
     var lastExitCode = Int32ExitCode.succ
     for callback in config.onWindowDetected where await callback.matches(window) {
         lastExitCode = await callback.run.run(env.withWindowId(window.windowId), io)

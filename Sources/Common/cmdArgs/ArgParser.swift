@@ -75,6 +75,16 @@ func newMandatoryPosArgParser<Root, Value>(
     )
 }
 
+func newOptionalPosArgParser<Root, Value>(
+    _ keyPath: SendableWritableKeyPath<Root, Value?>,
+    _ parse: @escaping @Sendable (PosArgParserInput) -> ParsedCliArgs<Value>,
+) -> PosArgParser<Root, Value?> {
+    let parseWrapper: @Sendable (PosArgParserInput) -> ParsedCliArgs<Value?> = {
+        parse($0).map { Optional($0) }
+    }
+    return ArgParser(keyPath, parseWrapper, context: PosArgParserContext(argPlaceholderIfMandatory: nil))
+}
+
 // todo reuse in config
 public func parseEnum<T: RawRepresentable>(_ raw: String, _ _: T.Type) -> ResOrStr<T> where T.RawValue == String, T: CaseIterable {
     T(rawValue: raw).toResult("Can't parse '\(raw)'.\nPossible values: \(T.unionLiteral)")

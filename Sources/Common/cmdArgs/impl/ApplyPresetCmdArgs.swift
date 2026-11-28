@@ -7,8 +7,9 @@ public struct ApplyPresetCmdArgs: CmdArgs {
         flags: [
             "--workspace": workspaceSubArgParser(),
         ],
-        posArgs: [newMandatoryPosArgParser(\.presetName, consumeStrCliArg, placeholder: "<preset-name>")],
+        posArgs: [newOptionalPosArgParser(\.presetName, consumeStrCliArg)],
     )
 
-    public var presetName: Lateinit<String> = .uninitialized
+    /// nil applies the preset that `[workspace-presets]` maps to the workspace
+    public var presetName: String? = nil
 }

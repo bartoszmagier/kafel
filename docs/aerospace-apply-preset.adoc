@@ -9,7 +9,7 @@ include::util/man-attributes.adoc[]
 == Synopsis
 [verse]
 // tag::synopsis[]
-aerospace apply-preset [-h|--help] [--workspace <workspace>] <preset-name>
+aerospace apply-preset [-h|--help] [--workspace <workspace>] [<preset-name>]
 
 // end::synopsis[]
 
@@ -41,6 +41,18 @@ place = { 'com.spotify.client' = 'right-third' }
 `ratio` can be a percentage (`65` or `'65%'`) or a fraction (`'0.65'`), between 10% and 90%.
 If `ratio` is omitted, the layout's default is used.
 
+*Presets per workspace.*
+`[workspace-presets]` maps workspaces to presets.
+Then `apply-preset` without a name arranges the workspace with its own preset, and the preset is applied again whenever a new window appears on that workspace, after the window rules ran.
+
+----
+[workspace-presets]
+U = 'coding'
+M = 'messaging'
+----
+
+Applying a preset rebuilds the workspace's layout, so manual changes to the layout of a mapped workspace don't survive new windows.
+
 // =========================================================== Options
 include::./util/conditional-options-header.adoc[]
 
@@ -53,13 +65,17 @@ include::./util/workspace-flag-desc.adoc[]
 include::./util/conditional-arguments-header.adoc[]
 
 <preset-name>::
-Name of a table in `[layout-presets]`
+Name of a table in `[layout-presets]`.
+If omitted, the preset that `[workspace-presets]` maps to the workspace is applied.
 
 // =========================================================== Examples
 include::./util/conditional-examples-header.adoc[]
 
 * Bind the preset to a key: +
 `alt-shift-c = 'apply-preset coding'`
+
+* Arrange the focused workspace with its own preset from `[workspace-presets]`: +
+`alt-shift-r = 'apply-preset'`
 
 * Apply the preset to workspace U whenever an editor window appears:
 +
