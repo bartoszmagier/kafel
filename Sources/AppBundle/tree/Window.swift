@@ -8,7 +8,11 @@ open class Window: TreeNode, Hashable {
     var isFullscreen: Bool = false
     var noOuterGapsInFullscreen: Bool = false
     var layoutReason: LayoutReason = .standard
-    var placement: PlacementRegion? = nil
+    var placement: PlacementRegion? = nil {
+        didSet { placementRefusedFrame = nil }
+    }
+    /// The frame the app kept after Kafel last re-applied the placement
+    var placementRefusedFrame: Rect? = nil
 
     @MainActor
     init(id: UInt32, _ app: any AbstractApp, lastFloatingSize: CGSize?, parent: NonLeafTreeNodeObject, adaptiveWeight: CGFloat, index: Int) {

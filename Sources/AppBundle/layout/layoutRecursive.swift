@@ -81,11 +81,26 @@ extension Window {
             } else {
                 moveKeepingProportionalPosition(windowRect, from: currentMonitor, to: workspace)
             }
+        } else if let windowRect, let placedRect = placement?.rect(on: workspace.workspaceMonitor, windowSize: windowRect.size) {
+            keepPlacement(placedRect, current: windowRect)
         }
         if isFullscreen {
             layoutFullscreen(context)
             isFullscreen = false
         }
+    }
+
+    /// Apps like VLC resize their window after it was placed (e.g. to the video's size), so the placement is applied again.
+    /// An app that comes back with the same frame after being corrected is left alone, instead of being fought in a loop.
+    @MainActor
+    private func keepPlacement(_ placedRect: Rect, current windowRect: Rect) {
+        if windowRect.isApproximately(placedRect) {
+            placementRefusedFrame = nil
+            return
+        }
+        if let refused = placementRefusedFrame, refused.isApproximately(windowRect) { return }
+        placementRefusedFrame = windowRect
+        setAxFrame(placedRect.topLeftCorner, placedRect.size)
     }
 
     @MainActor

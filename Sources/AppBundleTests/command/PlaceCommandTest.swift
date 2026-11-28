@@ -121,6 +121,31 @@ final class PlaceCommandTest: XCTestCase {
         assertEquals(try await window.getAxRect(.nonCancellable), rect(5, 875, 1910, 200))
     }
 
+    func testPlacementIsReappliedWhenTheAppResizesTheWindow() async throws {
+        let workspace = Workspace.get(byName: name)
+        let window = TestWindow.new(id: 1, parent: workspace.floatingWindowsContainer, rect: rect(100, 100, 400, 300))
+        assertEquals(window.focusWindow(), true)
+        try await runCmd("place --size 363x363 top-right")
+
+        // Like VLC when the stream starts: the app grows its window to the video's size
+        window.setAxFrame(nil, CGSize(width: 1280, height: 720))
+        try await workspace.layoutWorkspace()
+        assertEquals(try await window.getAxRect(.nonCancellable), rect(1557, 0, 363, 363))
+    }
+
+    func testAppThatRefusesThePlacementIsNotFought() async throws {
+        let workspace = Workspace.get(byName: name)
+        let window = TestWindow.new(id: 1, parent: workspace.floatingWindowsContainer, rect: rect(100, 100, 400, 300))
+        assertEquals(window.focusWindow(), true)
+        try await runCmd("place --size 363x363 top-right")
+
+        window.setAxFrame(CGPoint(x: 0, y: 0), CGSize(width: 1280, height: 720))
+        try await workspace.layoutWorkspace() // Kafel corrects it once
+        window.setAxFrame(CGPoint(x: 0, y: 0), CGSize(width: 1280, height: 720)) // The app insists
+        try await workspace.layoutWorkspace()
+        assertEquals(try await window.getAxRect(.nonCancellable), rect(0, 0, 1280, 720))
+    }
+
     func testParseSize() {
         assertNil(parseCommand("place --size 363x363 top-right").errorOrNil)
         assertNil(parseCommand("place --size 363X200.5 center").errorOrNil)
