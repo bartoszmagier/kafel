@@ -7,6 +7,8 @@ import SwiftUI
 final class CommandBarPanel: NSPanel, NSWindowDelegate {
     static let shared = CommandBarPanel()
     private static let size = CGSize(width: 640, height: 420)
+    /// The system radius of a window with a titlebar and no toolbar
+    static let cornerRadius: CGFloat = 16
     private var keyMonitor: Any? = nil
 
     private init() {
@@ -26,7 +28,24 @@ final class CommandBarPanel: NSPanel, NSWindowDelegate {
         hidesOnDeactivate = false
         isReleasedWhenClosed = false
         collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
-        contentView = NSHostingView(rootView: CommandBarView(model: .shared))
+        let hostingView = NSHostingView(rootView: CommandBarView(model: .shared))
+        hostingView.sizingOptions = []
+        if #available(macOS 13.3, *) {
+            // The titlebar is hidden, but its safe area would still push the content down
+            hostingView.safeAreaRegions = []
+        }
+        if #available(macOS 26.0, *) {
+            let glass = NSGlassEffectView()
+            glass.cornerRadius = Self.cornerRadius
+            glass.contentView = hostingView
+            isOpaque = false
+            backgroundColor = .clear
+            contentView = glass
+        } else {
+            contentView = hostingView
+        }
+        // contentRect excludes the titlebar, so the frame would grow by its height
+        setFrame(NSRect(origin: .zero, size: Self.size), display: false)
         delegate = self
     }
 
@@ -157,8 +176,14 @@ private struct CommandBarContent: View {
             .padding(.vertical, 10)
             .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .frame(width: 640, height: 420)
-        .background(.regularMaterial)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background {
+            if #available(macOS 26.0, *) {
+                // Liquid Glass comes from the panel's NSGlassEffectView
+            } else {
+                Rectangle().fill(.regularMaterial)
+            }
+        }
         .onChange(of: focusTrigger) { _ in isSearchFocused = true }
         .onAppear { isSearchFocused = true }
     }
@@ -194,7 +219,7 @@ private struct CommandBarRow: View {
         .foregroundStyle(isSelected ? Color(nsColor: .alternateSelectedControlTextColor) : .primary)
         .padding(.horizontal, 10)
         .frame(minHeight: 48)
-        // Concentric with the panel: its system corner radius (16) minus the list's 8pt padding
-        .background(isSelected ? Color(nsColor: .selectedContentBackgroundColor) : .clear, in: RoundedRectangle(cornerRadius: 8))
+        // Concentric with the panel: its corner radius minus the list's 8pt padding
+        .background(isSelected ? Color(nsColor: .selectedContentBackgroundColor) : .clear, in: RoundedRectangle(cornerRadius: CommandBarPanel.cornerRadius - 8))
     }
 }

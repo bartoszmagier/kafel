@@ -294,15 +294,15 @@ private struct SettingRow: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            LabeledContent {
-                control
-            } label: {
+            HStack(spacing: 16) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(setting.title).fontWeight(.semibold)
                     Text(setting.description)
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
                 }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                control
             }
             TomlLine(path: setting.path, literal: setting.tomlLiteral(in: model.fileConfig))
         }
@@ -317,7 +317,6 @@ private struct SettingRow: View {
                     set: { model.set(setting.path, literal: $0 ? "true" : "false") },
                 ))
                 .toggleStyle(.switch)
-                .controlSize(.mini)
                 .labelsHidden()
             case .number(let keyPath):
                 TextField(setting.title, value: Binding(

@@ -16,7 +16,10 @@ bin="$(swift build -c release --show-bin-path)"
 app=".release/Kafel.app"
 rm -rf "$app" .release/kafel
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
-cp "$bin/AeroSpaceApp" "$app/Contents/MacOS/Kafel"
+# SwiftPM's Swift Build backend records the deployment target (13.0) as the SDK version,
+# and macOS then draws the app in the old, pre-macOS 26 compatibility look
+xcrun vtool -set-build-version macos 13.0 "$(xcrun --show-sdk-version)" -replace \
+    -output "$app/Contents/MacOS/Kafel" "$bin/AeroSpaceApp" 2> /dev/null
 cp "$bin/kafel" .release/kafel
 cp docs/config-examples/default-config.toml "$app/Contents/Resources/"
 
@@ -26,6 +29,7 @@ xcrun actool resources/Assets.xcassets \
     --platform macosx \
     --minimum-deployment-target 13.0 \
     --app-icon AppIcon \
+    --accent-color AccentColor \
     --output-partial-info-plist "$partial_plist" > /dev/null
 rm -f "$partial_plist"
 
@@ -41,6 +45,7 @@ cat > "$app/Contents/Info.plist" <<EOF
     <key>CFBundlePackageType</key><string>APPL</string>
     <key>CFBundleIconFile</key><string>AppIcon</string>
     <key>CFBundleIconName</key><string>AppIcon</string>
+    <key>NSAccentColorName</key><string>AccentColor</string>
     <key>CFBundleShortVersionString</key><string>$version</string>
     <key>CFBundleVersion</key><string>$version</string>
     <key>LSMinimumSystemVersion</key><string>13.0</string>
