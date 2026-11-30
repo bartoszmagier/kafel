@@ -323,11 +323,11 @@ private struct SettingRow: View {
                     get: { model.fileConfig[keyPath: keyPath] },
                     set: { model.set(setting.path, literal: String(max(0, $0))) },
                 ), format: .number)
-                .textFieldStyle(.roundedBorder)
-                .multilineTextAlignment(.trailing)
-                .frame(width: 64)
-                .labelsHidden()
-                .id(model.revision)
+                    .textFieldStyle(.roundedBorder)
+                    .multilineTextAlignment(.trailing)
+                    .frame(width: 64)
+                    .labelsHidden()
+                    .id(model.revision)
             case .choice(let options, let getter):
                 Picker(setting.title, selection: Binding(
                     get: { getter(model.fileConfig) },

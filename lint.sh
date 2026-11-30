@@ -23,5 +23,6 @@ else
     ./.deps/periphery/periphery scan --quiet \
         --strict \
         --disable-redundant-public-analysis \
-        --no-superfluous-ignore-comments
+        --no-superfluous-ignore-comments \
+        -- --build-system native # periphery reads the index from .build/debug, which only the native build system writes
 fi

@@ -180,7 +180,7 @@ final class ComputedLayoutTest: XCTestCase {
         assertEquals(focus.windowOrNil?.windowId, 5)
     }
 
-    func testResizeDoesNotSupportGrid() async throws {
+    func testResizeDoesNotSupportGrid() async {
         Workspace.get(byName: name).rootTilingContainer.apply {
             $0.layout = .grid
             assertEquals(TestWindow.new(id: 1, parent: $0).focusWindow(), true)

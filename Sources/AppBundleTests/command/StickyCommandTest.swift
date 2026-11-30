@@ -36,7 +36,7 @@ final class StickyCommandTest: XCTestCase {
         assertFalse(window.isSticky)
     }
 
-    func testStickyWindowFollowsTheMonitorsWorkspaceWithoutTakingFocus() async throws {
+    func testStickyWindowFollowsTheMonitorsWorkspaceWithoutTakingFocus() {
         let first = Workspace.get(byName: name)
         let camera = TestWindow.new(id: 1, parent: first.floatingWindowsContainer, rect: Rect(topLeftX: 0, topLeftY: 0, width: 300, height: 200))
         camera.isSticky = true

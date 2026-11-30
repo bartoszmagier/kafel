@@ -47,7 +47,7 @@ final class FocusAppCommandTest: XCTestCase {
         assertEquals(focus.windowOrNil?.windowId, 1)
     }
 
-    func testIgnoresHiddenWorkspaces() async throws {
+    func testIgnoresHiddenWorkspaces() async {
         TestWindow.new(id: 1, parent: Workspace.get(byName: "other").rootTilingContainer, app: zed)
         TestWindow.new(id: 2, parent: focus.workspace.rootTilingContainer, app: dia)
         assertEquals(Window.get(byId: 2)?.focusWindow(), true)

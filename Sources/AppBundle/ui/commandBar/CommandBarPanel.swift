@@ -178,9 +178,8 @@ private struct CommandBarContent: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background {
-            if #available(macOS 26.0, *) {
-                // Liquid Glass comes from the panel's NSGlassEffectView
-            } else {
+            // On macOS 26 and later, Liquid Glass comes from the panel's NSGlassEffectView
+            if #unavailable(macOS 26.0) {
                 Rectangle().fill(.regularMaterial)
             }
         }

@@ -296,7 +296,7 @@ func parseIndentForNestedContainersWithTheSameOrientation(_ _: OrderedJson, _ ba
     return .failure(.init(backtrace, msg))
 }
 
-private func warnRetiredConfigVersion(_ raw: OrderedJson, _ backtrace: ConfigBacktrace, _ c: inout ConfigParserContext) {
+private func warnRetiredConfigVersion(_ _: OrderedJson, _ backtrace: ConfigBacktrace, _ c: inout ConfigParserContext) {
     c.warnings.append(.init(backtrace, "Kafel doesn't use 'config-version': the AeroSpace 'config-version = 2' rules always apply. Please drop it from the config"))
 }
 

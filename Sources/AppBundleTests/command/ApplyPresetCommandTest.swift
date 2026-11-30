@@ -134,7 +134,7 @@ final class ApplyPresetCommandTest: XCTestCase {
         assertEquals(result.stderr, ["Workspace '\(name)' has no preset. Pass a preset name, or map one in [workspace-presets]"])
     }
 
-    func testNewWindowOnMappedWorkspaceIsArranged() async throws {
+    func testNewWindowOnMappedWorkspaceIsArranged() async {
         let parsed = parseConfig(presetsToml + "\n[workspace-presets]\n\(tomlQuotedKey(name)) = 'coding'\n")
         config.layoutPresets = parsed.config.layoutPresets
         config.workspacePresets = parsed.config.workspacePresets
