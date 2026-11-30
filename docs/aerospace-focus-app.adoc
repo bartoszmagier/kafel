@@ -2,7 +2,7 @@
 include::util/man-attributes.adoc[]
 :manname: aerospace-focus-app
 // tag::purpose[]
-:manpurpose: Focus a window of the app on the focused workspace
+:manpurpose: Focus a window of the app on a visible workspace
 // end::purpose[]
 
 // =========================================================== Synopsis
@@ -21,9 +21,10 @@ aerospace focus-app [-h|--help] <app-bundle-id>
 
 Bind it to a key per app to jump straight to that app, for example a mnemonic letter for each app you use often.
 
-* Only windows on the focused workspace count, tiling and floating alike.
-* If the app has several windows there, the most recently focused one comes first. Running the command again while one of the app's windows is focused cycles to its next window.
-* If the app has no window on the focused workspace, nothing changes and the command fails.
+* Only windows on visible workspaces count, one per monitor, tiling and floating alike.
+* The focused workspace comes first: if the app has a window there, its most recently focused one there is focused. Otherwise, its most recently focused window on another monitor.
+* Running the command again while one of the app's windows is focused cycles to its next window: first those on the focused workspace, then those on the other monitors.
+* If the app has no window on a visible workspace, nothing changes and the command fails.
 
 Find an app's bundle ID with `aerospace list-apps`.
 

@@ -15,15 +15,21 @@ final class FocusAppCommandTest: XCTestCase {
     }
 
     func testTargetPrefersTheMostRecentWindow() {
-        assertEquals(focusAppTarget(appWindowIds: [1, 2, 3], focusedWindowId: 9, recentWindowIds: [9, 3, 2]), 3)
-        assertEquals(focusAppTarget(appWindowIds: [1, 2, 3], focusedWindowId: nil, recentWindowIds: []), 1)
-        assertEquals(focusAppTarget(appWindowIds: [], focusedWindowId: 9, recentWindowIds: [9]), nil)
+        assertEquals(focusAppTarget(focusedWorkspaceIds: [1, 2, 3], otherScreensIds: [], focusedWindowId: 9, recentWindowIds: [9, 3, 2]), 3)
+        assertEquals(focusAppTarget(focusedWorkspaceIds: [1, 2, 3], otherScreensIds: [], focusedWindowId: nil, recentWindowIds: []), 1)
+        assertEquals(focusAppTarget(focusedWorkspaceIds: [], otherScreensIds: [], focusedWindowId: 9, recentWindowIds: [9]), nil)
+    }
+
+    func testTargetPrefersTheFocusedWorkspaceOverOtherScreens() {
+        assertEquals(focusAppTarget(focusedWorkspaceIds: [1], otherScreensIds: [2], focusedWindowId: 9, recentWindowIds: [9, 2, 1]), 1)
+        assertEquals(focusAppTarget(focusedWorkspaceIds: [], otherScreensIds: [2, 3], focusedWindowId: 9, recentWindowIds: [9, 3]), 3)
     }
 
     func testTargetCyclesWhenTheAppIsFocused() {
-        assertEquals(focusAppTarget(appWindowIds: [1, 2, 3], focusedWindowId: 2, recentWindowIds: [2, 3]), 3)
-        assertEquals(focusAppTarget(appWindowIds: [1, 2, 3], focusedWindowId: 3, recentWindowIds: [3, 2]), 1)
-        assertEquals(focusAppTarget(appWindowIds: [1], focusedWindowId: 1, recentWindowIds: [1]), 1)
+        assertEquals(focusAppTarget(focusedWorkspaceIds: [1, 2, 3], otherScreensIds: [], focusedWindowId: 2, recentWindowIds: [2, 3]), 3)
+        assertEquals(focusAppTarget(focusedWorkspaceIds: [1, 2, 3], otherScreensIds: [], focusedWindowId: 3, recentWindowIds: [3, 2]), 1)
+        assertEquals(focusAppTarget(focusedWorkspaceIds: [1], otherScreensIds: [], focusedWindowId: 1, recentWindowIds: [1]), 1)
+        assertEquals(focusAppTarget(focusedWorkspaceIds: [1], otherScreensIds: [2], focusedWindowId: 1, recentWindowIds: [1, 2]), 2)
     }
 
     func testFocusesAndCyclesThroughTheAppsWindows() async throws {
@@ -41,14 +47,14 @@ final class FocusAppCommandTest: XCTestCase {
         assertEquals(focus.windowOrNil?.windowId, 1)
     }
 
-    func testIgnoresOtherWorkspaces() async throws {
+    func testIgnoresHiddenWorkspaces() async throws {
         TestWindow.new(id: 1, parent: Workspace.get(byName: "other").rootTilingContainer, app: zed)
         TestWindow.new(id: 2, parent: focus.workspace.rootTilingContainer, app: dia)
         assertEquals(Window.get(byId: 2)?.focusWindow(), true)
 
         let result = await parseCommand("focus-app dev.zed.Zed").cmdOrDie.run(.defaultEnv, .emptyStdin)
         assertEquals(result.exitCode.rawValue, 2)
-        assertEquals(result.stderr, ["No window of 'dev.zed.Zed' on workspace '\(focus.workspace.name)'"])
+        assertEquals(result.stderr, ["No window of 'dev.zed.Zed' on a visible workspace"])
         assertEquals(focus.windowOrNil?.windowId, 2)
     }
 }
