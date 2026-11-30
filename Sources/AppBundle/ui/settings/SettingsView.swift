@@ -68,28 +68,51 @@ struct SettingsView: View {
             }
             .navigationSplitViewColumnWidth(min: 160, ideal: 180)
         } detail: {
-            VStack(spacing: 0) {
-                if let errorMessage = model.errorMessage {
-                    ErrorBanner(message: errorMessage) { model.errorMessage = nil }
-                }
-                Form {
-                    if query.isEmpty {
-                        switch category ?? .general {
-                            case .general: generalSection(GeneralSetting.all)
-                            case .gaps: GapsSection(model: model)
-                        }
-                    } else {
-                        searchResults
-                    }
-                }
-                .formStyle(.grouped)
-                Divider()
-                footer
-            }
+            SettingsDetail(model: model, category: category ?? .general, query: query)
         }
         .searchable(text: $query, placement: .sidebar, prompt: "Search settings")
         .onAppear { model.refresh() }
         .onReceive(NotificationCenter.default.publisher(for: NSWindow.didBecomeKeyNotification)) { _ in model.refresh() }
+    }
+}
+
+private struct SettingsDetail: View {
+    @ObservedObject var model: SettingsModel
+    let category: SettingsCategory
+    let query: String
+
+    var body: some View {
+        Form {
+            if let errorMessage = model.errorMessage {
+                Section {
+                    ErrorRow(message: errorMessage) { model.errorMessage = nil }
+                }
+            }
+            if query.isEmpty {
+                switch category {
+                    case .general: generalSections(GeneralSetting.all)
+                    case .gaps: GapsSection(model: model)
+                }
+            } else {
+                searchResults
+            }
+        }
+        .formStyle(.grouped)
+        .navigationTitle(query.isEmpty ? category.title : "Search")
+        .navigationSubtitle(configFileDescription)
+        .toolbar {
+            ToolbarItem(placement: .primaryAction) {
+                Button { model.openConfigFile() } label: {
+                    Label("Open Config File…", systemImage: "doc.text")
+                }
+                .help("Open the config file in your text editor")
+            }
+        }
+    }
+
+    private var configFileDescription: String {
+        model.configFileUrl.map { $0.path.replacingOccurrences(of: NSHomeDirectory(), with: "~") }
+            ?? "No config file yet. It's created on the first change."
     }
 
     @ViewBuilder
@@ -97,50 +120,54 @@ struct SettingsView: View {
         let matchingGeneral = GeneralSetting.all.filter { $0.matches(query) }
         let gapsMatch = SettingsCategory.gaps.searchTerms.localizedCaseInsensitiveContains(query) ||
             GapField.allCases.contains { $0.title.localizedCaseInsensitiveContains(query) }
-        if !matchingGeneral.isEmpty {
-            generalSection(matchingGeneral)
-        }
+        generalSections(matchingGeneral)
         if gapsMatch {
             GapsSection(model: model)
         }
         if matchingGeneral.isEmpty && !gapsMatch {
-            Text("No settings match '\(query)'").foregroundStyle(.secondary)
+            Text("No settings match “\(query)”").foregroundStyle(.secondary)
         }
     }
 
-    private func generalSection(_ settings: [GeneralSetting]) -> some View {
-        Section("General") {
-            ForEach(settings) { setting in
-                SettingRow(setting: setting, model: model)
+    private func generalSections(_ settings: [GeneralSetting]) -> some View {
+        ForEach(GeneralSetting.Group.allCases) { group in
+            let settingsInGroup = settings.filter { $0.group == group }
+            if !settingsInGroup.isEmpty {
+                Section(group.title) {
+                    ForEach(settingsInGroup) { setting in
+                        SettingRow(setting: setting, model: model)
+                    }
+                }
             }
         }
-    }
-
-    private var footer: some View {
-        HStack {
-            Text(model.configFileUrl.map { "Saved to \($0.path.replacingOccurrences(of: NSHomeDirectory(), with: "~"))" } ?? "No config file yet. It's created on the first change.")
-                .font(.caption)
-                .foregroundStyle(.secondary)
-                .lineLimit(1)
-                .truncationMode(.middle)
-            Spacer()
-            Button("Open config file") { model.openConfigFile() }
-        }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 10)
     }
 }
 
 struct GeneralSetting: Identifiable {
+    enum Group: CaseIterable, Identifiable {
+        case app, layout, normalization
+
+        var id: Self { self }
+
+        var title: String {
+            switch self {
+                case .app: "App"
+                case .layout: "Layout"
+                case .normalization: "Normalization"
+            }
+        }
+    }
+
     enum Control {
         case toggle(KeyPath<Config, Bool>)
         case number(KeyPath<Config, Int>)
-        case choice([String], (Config) -> String)
+        case choice([(value: String, title: String)], (Config) -> String)
     }
 
     let key: String
     let title: String
     let description: String
+    let group: Group
     let control: Control
 
     var id: String { key }
@@ -150,56 +177,115 @@ struct GeneralSetting: Identifiable {
         [key, title, description].contains { $0.localizedCaseInsensitiveContains(query) }
     }
 
+    func tomlLiteral(in config: Config) -> String {
+        switch control {
+            case .toggle(let keyPath): config[keyPath: keyPath] ? "true" : "false"
+            case .number(let keyPath): String(config[keyPath: keyPath])
+            case .choice(_, let getter): tomlStringLiteral(getter(config))
+        }
+    }
+
     @MainActor static let all: [GeneralSetting] = [
         GeneralSetting(
             key: "start-at-login",
             title: "Start at login",
             description: "Open \(aeroSpaceAppName) when you log in to your Mac.",
+            group: .app,
             control: .toggle(\.startAtLogin),
         ),
         GeneralSetting(
             key: "auto-reload-config",
             title: "Reload config automatically",
             description: "Apply changes as soon as the config file is saved in an editor.",
+            group: .app,
             control: .toggle(\.autoReloadConfig),
+        ),
+        GeneralSetting(
+            key: "automatically-unhide-macos-hidden-apps",
+            title: "Unhide hidden apps",
+            description: "Show apps again right after they're hidden with ⌘H.",
+            group: .app,
+            control: .toggle(\.automaticallyUnhideMacosHiddenApps),
         ),
         GeneralSetting(
             key: "default-root-container-layout",
             title: "Default layout",
             description: "Layout of new workspaces.",
-            control: .choice(Layout.allCases.map(\.rawValue), { $0.defaultRootContainerLayout.rawValue }),
+            group: .layout,
+            control: .choice(Layout.allCases.map { ($0.rawValue, $0.title) }, { $0.defaultRootContainerLayout.rawValue }),
         ),
         GeneralSetting(
             key: "default-root-container-orientation",
             title: "Default orientation",
-            description: "'auto' tiles side by side on wide monitors and top to bottom on tall ones.",
-            control: .choice(DefaultContainerOrientation.allCases.map(\.rawValue), { $0.defaultRootContainerOrientation.rawValue }),
+            description: "Automatic tiles side by side on wide monitors and top to bottom on tall ones.",
+            group: .layout,
+            control: .choice(DefaultContainerOrientation.allCases.map { ($0.rawValue, $0.title) }, { $0.defaultRootContainerOrientation.rawValue }),
         ),
         GeneralSetting(
             key: "accordion-padding",
             title: "Accordion padding",
             description: "How much of the hidden windows peeks out in the accordion layout, in points. 0 turns it off.",
+            group: .layout,
             control: .number(\.accordionPadding),
         ),
         GeneralSetting(
             key: "enable-normalization-flatten-containers",
             title: "Flatten nested containers",
             description: "Remove containers that hold only one child.",
+            group: .normalization,
             control: .toggle(\.enableNormalizationFlattenContainers),
         ),
         GeneralSetting(
             key: "enable-normalization-opposite-orientation-for-nested-containers",
             title: "Alternate orientation of nested containers",
             description: "A container inside a horizontal one is vertical, and the other way around.",
+            group: .normalization,
             control: .toggle(\.enableNormalizationOppositeOrientationForNestedContainers),
         ),
-        GeneralSetting(
-            key: "automatically-unhide-macos-hidden-apps",
-            title: "Unhide hidden apps",
-            description: "Show apps again right after they're hidden with ⌘H.",
-            control: .toggle(\.automaticallyUnhideMacosHiddenApps),
-        ),
     ]
+}
+
+extension Layout {
+    var title: String {
+        switch self {
+            case .tiles: "Tiles"
+            case .accordion: "Accordion"
+            case .masterStack: "Master and stack"
+            case .centeredMaster: "Centered master"
+            case .dwindle: "Dwindle"
+            case .grid: "Grid"
+        }
+    }
+}
+
+extension DefaultContainerOrientation {
+    var title: String {
+        switch self {
+            case .horizontal: "Horizontal"
+            case .vertical: "Vertical"
+            case .auto: "Automatic"
+        }
+    }
+}
+
+/// The setting's line in the config file, so people learn what the control writes
+private struct TomlLine: View {
+    let path: [String]
+    let literal: String
+
+    var body: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 16) {
+            Text(path.joined(separator: "."))
+                .foregroundStyle(.secondary)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            Text(literal)
+                .lineLimit(1)
+                .truncationMode(.head)
+                .layoutPriority(1)
+        }
+        .font(.subheadline.monospaced())
+        .textSelection(.enabled)
+    }
 }
 
 private struct SettingRow: View {
@@ -207,19 +293,18 @@ private struct SettingRow: View {
     @ObservedObject var model: SettingsModel
 
     var body: some View {
-        LabeledContent {
-            control
-        } label: {
-            VStack(alignment: .leading, spacing: 2) {
-                Text(setting.title)
-                Text(setting.description)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                Text(setting.key)
-                    .font(.caption.monospaced())
-                    .foregroundStyle(.tertiary)
-                    .textSelection(.enabled)
+        VStack(alignment: .leading, spacing: 8) {
+            LabeledContent {
+                control
+            } label: {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(setting.title).fontWeight(.semibold)
+                    Text(setting.description)
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                }
             }
+            TomlLine(path: setting.path, literal: setting.tomlLiteral(in: model.fileConfig))
         }
     }
 
@@ -227,28 +312,29 @@ private struct SettingRow: View {
     private var control: some View {
         switch setting.control {
             case .toggle(let keyPath):
-                Toggle("", isOn: Binding(
+                Toggle(setting.title, isOn: Binding(
                     get: { model.fileConfig[keyPath: keyPath] },
                     set: { model.set(setting.path, literal: $0 ? "true" : "false") },
                 ))
                 .toggleStyle(.switch)
+                .controlSize(.mini)
                 .labelsHidden()
             case .number(let keyPath):
-                TextField("", value: Binding(
+                TextField(setting.title, value: Binding(
                     get: { model.fileConfig[keyPath: keyPath] },
                     set: { model.set(setting.path, literal: String(max(0, $0))) },
                 ), format: .number)
                 .textFieldStyle(.roundedBorder)
                 .multilineTextAlignment(.trailing)
-                .frame(width: 70)
+                .frame(width: 64)
                 .labelsHidden()
                 .id(model.revision)
             case .choice(let options, let getter):
-                Picker("", selection: Binding(
+                Picker(setting.title, selection: Binding(
                     get: { getter(model.fileConfig) },
                     set: { model.set(setting.path, literal: tomlStringLiteral($0)) },
                 )) {
-                    ForEach(options, id: \.self) { Text($0).tag($0) }
+                    ForEach(options, id: \.value) { Text($0.title).tag($0.value) }
                 }
                 .pickerStyle(.menu)
                 .labelsHidden()
@@ -261,6 +347,7 @@ private struct GapsSection: View {
     @ObservedObject var model: SettingsModel
     @State private var addedMonitors: [String] = []
     @State private var newMonitor = ""
+    private static let columnWidth: CGFloat = 88
 
     private var monitors: [String] {
         var result: [String] = []
@@ -274,40 +361,24 @@ private struct GapsSection: View {
 
     var body: some View {
         Section {
-            Grid(alignment: .leading, horizontalSpacing: 12, verticalSpacing: 8) {
-                GridRow {
-                    Text("")
-                    Text("Default").font(.caption.bold())
-                    ForEach(monitors, id: \.self) { monitor in
-                        HStack(spacing: 4) {
-                            Text(monitor).font(.caption.bold()).lineLimit(1)
-                            Button { removeMonitor(monitor) } label: { Image(systemName: "xmark.circle.fill") }
-                                .buttonStyle(.borderless)
-                                .foregroundStyle(.secondary)
-                                .help("Use the default gaps on this monitor")
-                        }
-                    }
-                }
-                ForEach(GapField.allCases) { field in
-                    let value = field.value(in: model.fileConfig.gaps)
-                    GridRow {
-                        Text(field.title)
-                        gapCell(value: value.defaultValue, placeholder: "0") { newValue in
-                            model.set([SettingEdit(path: field.path) { field.value(in: $0.gaps).withDefault(newValue ?? 0).tomlLiteral }])
-                        }
-                        ForEach(monitors, id: \.self) { monitor in
-                            gapCell(value: value.value(forMonitor: monitor), placeholder: String(value.defaultValue)) { newValue in
-                                model.set([SettingEdit(path: field.path) { field.value(in: $0.gaps).withValue(newValue, forMonitor: monitor).tomlLiteral }])
-                            }
-                        }
-                    }
-                }
+            columnHeaders
+            ForEach(GapField.allCases) { field in
+                gapRow(field)
             }
+        } header: {
+            Text("Gaps")
+        } footer: {
+            Text("Gaps are in points. A monitor column overrides the default on monitors whose name matches the pattern (case-insensitive). An empty field uses the default.")
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+        }
+        Section("Monitors") {
             HStack {
-                TextField("Monitor name or pattern", text: $newMonitor)
+                TextField("Monitor name or pattern", text: $newMonitor, prompt: Text("Monitor name or pattern"))
+                    .textFieldStyle(.roundedBorder)
+                    .labelsHidden()
                     .onSubmit(addMonitor)
-                    .frame(maxWidth: 220)
-                Menu("Connected monitors") {
+                Menu("Connected") {
                     ForEach(NSScreen.screens.map(\.localizedName), id: \.self) { name in
                         Button(name) {
                             newMonitor = NSRegularExpression.escapedPattern(for: name)
@@ -316,23 +387,63 @@ private struct GapsSection: View {
                     }
                 }
                 .fixedSize()
-                Button("Add monitor", action: addMonitor)
+                Button("Add Column", action: addMonitor)
                     .disabled(newMonitor.trimmingCharacters(in: .whitespaces).isEmpty)
             }
-        } header: {
-            Text("Gaps")
-        } footer: {
-            Text("Gaps are in points. A monitor column overrides the default on monitors whose name matches the pattern (case-insensitive). An empty cell uses the default.")
-                .font(.caption)
-                .foregroundStyle(.secondary)
         }
     }
 
-    private func gapCell(value: Int?, placeholder: String, onCommit: @escaping (Int?) -> Void) -> some View {
-        TextField(placeholder, value: Binding(get: { value }, set: { onCommit($0.map { max(0, $0) }) }), format: .number)
+    private var columnHeaders: some View {
+        HStack(spacing: 12) {
+            Spacer(minLength: 0)
+            Text("Default").frame(width: Self.columnWidth, alignment: .trailing)
+            ForEach(monitors, id: \.self) { monitor in
+                HStack(spacing: 2) {
+                    Text(monitor).lineLimit(1).truncationMode(.middle).help(monitor)
+                    Button { removeMonitor(monitor) } label: {
+                        Image(systemName: "xmark.circle.fill")
+                            .frame(width: 20, height: 20)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.borderless)
+                    .foregroundStyle(.secondary)
+                    .accessibilityLabel("Remove \(monitor)")
+                    .help("Use the default gaps on \(monitor)")
+                }
+                .frame(width: Self.columnWidth, alignment: .trailing)
+            }
+        }
+        .font(.subheadline.weight(.semibold))
+        .foregroundStyle(.secondary)
+    }
+
+    private func gapRow(_ field: GapField) -> some View {
+        let value = field.value(in: model.fileConfig.gaps)
+        return VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 12) {
+                Text(field.title)
+                    .fontWeight(.semibold)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                gapField("\(field.title), default", value: value.defaultValue, placeholder: "0") { newValue in
+                    model.set([SettingEdit(path: field.path) { field.value(in: $0.gaps).withDefault(newValue ?? 0).tomlLiteral }])
+                }
+                ForEach(monitors, id: \.self) { monitor in
+                    gapField("\(field.title), \(monitor)", value: value.value(forMonitor: monitor), placeholder: String(value.defaultValue)) { newValue in
+                        model.set([SettingEdit(path: field.path) { field.value(in: $0.gaps).withValue(newValue, forMonitor: monitor).tomlLiteral }])
+                    }
+                }
+            }
+            TomlLine(path: field.path, literal: value.tomlLiteral)
+        }
+    }
+
+    private func gapField(_ label: String, value: Int?, placeholder: String, onCommit: @escaping (Int?) -> Void) -> some View {
+        TextField(label, value: Binding(get: { value }, set: { onCommit($0.map { max(0, $0) }) }), format: .number, prompt: Text(placeholder))
             .textFieldStyle(.roundedBorder)
             .multilineTextAlignment(.trailing)
-            .frame(width: 60)
+            .labelsHidden()
+            .frame(width: 56)
+            .frame(width: Self.columnWidth, alignment: .trailing)
             .id(model.revision)
     }
 
@@ -340,7 +451,7 @@ private struct GapsSection: View {
         let monitor = newMonitor.trimmingCharacters(in: .whitespaces)
         guard !monitor.isEmpty else { return }
         guard (try? parseMonitorDescription(monitor).get()) != nil else {
-            model.errorMessage = "'\(monitor)' isn't a valid monitor pattern"
+            model.errorMessage = "“\(monitor)” isn't a valid monitor pattern"
             return
         }
         if !monitors.contains(monitor) {
@@ -360,20 +471,18 @@ private struct GapsSection: View {
     }
 }
 
-private struct ErrorBanner: View {
+private struct ErrorRow: View {
     let message: String
     let onDismiss: () -> Void
 
     var body: some View {
-        HStack(alignment: .top) {
-            Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.yellow)
+        HStack(alignment: .firstTextBaseline, spacing: 8) {
+            Image(systemName: "exclamationmark.triangle.fill")
+                .symbolRenderingMode(.multicolor)
             Text(message)
-                .font(.callout)
                 .textSelection(.enabled)
                 .frame(maxWidth: .infinity, alignment: .leading)
             Button("Dismiss", action: onDismiss)
         }
-        .padding(12)
-        .background(.yellow.opacity(0.12))
     }
 }

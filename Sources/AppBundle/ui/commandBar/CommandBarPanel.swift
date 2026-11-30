@@ -78,53 +78,96 @@ final class CommandBarPanel: NSPanel, NSWindowDelegate {
 
 private struct CommandBarView: View {
     @ObservedObject var model: CommandBarModel
+
+    var body: some View {
+        CommandBarContent(
+            query: $model.query,
+            results: model.results,
+            selection: model.selection,
+            focusTrigger: model.openCount,
+            onPick: model.pick,
+        )
+    }
+}
+
+private struct CommandBarContent: View {
+    @Binding var query: String
+    let results: [CommandBarCandidate]
+    let selection: Int
+    let focusTrigger: Int
+    let onPick: (CommandBarCandidate) -> Void
     @FocusState private var isSearchFocused: Bool
 
     var body: some View {
-        let results = model.results
         VStack(spacing: 0) {
-            HStack(spacing: 10) {
-                Image(systemName: "macwindow.on.rectangle").foregroundStyle(.secondary)
+            HStack(spacing: 12) {
+                Image(systemName: "magnifyingglass")
+                    .font(.title2)
+                    .foregroundStyle(.secondary)
                 ZStack(alignment: .leading) {
-                    Text(model.query).foregroundColor(.clear) +
-                        Text(CommandBarRanking.completion(model.query, best: results.first)).foregroundColor(.secondary)
-                    TextField("Switch to a window…", text: $model.query)
+                    Text(query).foregroundColor(.clear) +
+                        Text(CommandBarRanking.completion(query, best: results.first)).foregroundColor(.secondary)
+                    TextField("Switch to a window", text: $query)
                         .textFieldStyle(.plain)
                         .focused($isSearchFocused)
                 }
-                .font(.system(size: 22))
+                .font(.title)
             }
-            .padding(16)
+            .padding(.horizontal, 20)
+            .padding(.vertical, 16)
             Divider()
-            ScrollViewReader { proxy in
-                ScrollView {
-                    LazyVStack(spacing: 2) {
-                        ForEach(Array(results.enumerated()), id: \.element.id) { index, candidate in
-                            CommandBarRow(candidate: candidate, isSelected: index == model.selection)
-                                .id(candidate.id)
-                                .contentShape(Rectangle())
-                                .onTapGesture { model.pick(candidate) }
-                        }
-                    }
-                    .padding(8)
-                }
-                .onChange(of: model.selection) { selection in
-                    if results.indices.contains(selection) { proxy.scrollTo(results[selection].id) }
-                }
-            }
             if results.isEmpty {
-                Text("No window matches '\(model.query)'").foregroundStyle(.secondary).padding()
+                Text("No window matches “\(query)”")
+                    .foregroundStyle(.secondary)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+            } else {
+                ScrollViewReader { proxy in
+                    ScrollView {
+                        LazyVStack(alignment: .leading, spacing: 0) {
+                            Text(query.isEmpty ? "Recent" : "Windows")
+                                .font(.subheadline.weight(.semibold))
+                                .foregroundStyle(.secondary)
+                                .padding(.horizontal, 12)
+                                .padding(.top, 4)
+                                .padding(.bottom, 6)
+                            ForEach(Array(results.enumerated()), id: \.element.id) { index, candidate in
+                                CommandBarRow(candidate: candidate, isSelected: index == selection)
+                                    .id(candidate.id)
+                                    .contentShape(Rectangle())
+                                    .onTapGesture { onPick(candidate) }
+                            }
+                        }
+                        .padding(8)
+                    }
+                    .onChange(of: selection) { selection in
+                        if results.indices.contains(selection) { proxy.scrollTo(results[selection].id) }
+                    }
+                }
             }
             Divider()
-            Text("↑↓ select   ⏎ switch   ⇥ complete   esc close")
-                .font(.caption)
-                .foregroundStyle(.secondary)
-                .padding(8)
+            HStack(spacing: 16) {
+                hint("↑↓", "Select")
+                hint("⏎", "Switch")
+                hint("⇥", "Complete")
+                hint("esc", "Close")
+            }
+            .font(.subheadline)
+            .foregroundStyle(.secondary)
+            .padding(.horizontal, 20)
+            .padding(.vertical, 10)
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
         .frame(width: 640, height: 420)
         .background(.regularMaterial)
-        .onChange(of: model.openCount) { _ in isSearchFocused = true }
+        .onChange(of: focusTrigger) { _ in isSearchFocused = true }
         .onAppear { isSearchFocused = true }
+    }
+
+    private func hint(_ key: String, _ action: String) -> some View {
+        HStack(spacing: 4) {
+            Text(key).fontWeight(.semibold)
+            Text(action)
+        }
     }
 }
 
@@ -135,19 +178,23 @@ private struct CommandBarRow: View {
     var body: some View {
         HStack(spacing: 12) {
             if let icon = NSRunningApplication(processIdentifier: candidate.appPid)?.icon {
-                Image(nsImage: icon).resizable().frame(width: 28, height: 28)
+                Image(nsImage: icon).resizable().frame(width: 32, height: 32)
+            } else {
+                Image(systemName: "macwindow").font(.title2).frame(width: 32, height: 32)
             }
             VStack(alignment: .leading, spacing: 2) {
                 Text(candidate.title.isEmpty ? candidate.appName : candidate.title).lineLimit(1)
-                Text("\(candidate.appName) · workspace \(candidate.workspace) · \(candidate.monitor)")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+                Text("\(candidate.appName) · Workspace \(candidate.workspace) · \(candidate.monitor)")
+                    .font(.subheadline)
+                    .foregroundStyle(isSelected ? Color(nsColor: .alternateSelectedControlTextColor).opacity(0.8) : .secondary)
                     .lineLimit(1)
             }
-            Spacer()
+            Spacer(minLength: 0)
         }
+        .foregroundStyle(isSelected ? Color(nsColor: .alternateSelectedControlTextColor) : .primary)
         .padding(.horizontal, 10)
-        .padding(.vertical, 6)
-        .background(isSelected ? Color.accentColor.opacity(0.25) : .clear, in: RoundedRectangle(cornerRadius: 8))
+        .frame(minHeight: 48)
+        // Concentric with the panel: its system corner radius (16) minus the list's 8pt padding
+        .background(isSelected ? Color(nsColor: .selectedContentBackgroundColor) : .clear, in: RoundedRectangle(cornerRadius: 8))
     }
 }
