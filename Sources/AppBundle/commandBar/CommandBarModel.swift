@@ -1,17 +1,6 @@
 import AppKit
 import Common
 
-/// Most recently focused windows first, for ranking the command bar's results
-@MainActor private(set) var commandBarRecentWindowIds: [UInt32] = []
-
-@MainActor
-func recordFocusedWindowForCommandBar() {
-    guard let focused = focus.windowOrNil?.windowId, commandBarRecentWindowIds.first != focused else { return }
-    commandBarRecentWindowIds.removeAll { $0 == focused }
-    commandBarRecentWindowIds.insert(focused, at: 0)
-    if commandBarRecentWindowIds.count > 200 { commandBarRecentWindowIds.removeLast() }
-}
-
 @MainActor
 final class CommandBarModel: ObservableObject {
     static let shared = CommandBarModel()
@@ -27,7 +16,7 @@ final class CommandBarModel: ObservableObject {
     private var history = CommandBarHistory.load()
 
     var results: [CommandBarCandidate] {
-        CommandBarRanking.rank(query, candidates, recentWindowIds: commandBarRecentWindowIds, focusedWindowId: focusedWindowIdWhenOpened, history: history)
+        CommandBarRanking.rank(query, candidates, recentWindowIds: recentWindowIds, focusedWindowId: focusedWindowIdWhenOpened, history: history)
     }
 
     func prepareForOpening() async {
@@ -70,7 +59,7 @@ final class CommandBarModel: ObservableObject {
 private func commandBarCandidates() async -> [CommandBarCandidate] {
     var result: [CommandBarCandidate] = []
     for workspace in Workspace.all {
-        for window in workspace.rootTilingContainer.allLeafWindowsRecursive + workspace.floatingWindows {
+        for window in workspace.tilingAndFloatingWindows {
             result.append(CommandBarCandidate(
                 windowId: window.windowId,
                 appName: window.app.name ?? window.app.rawAppBundleId ?? "",

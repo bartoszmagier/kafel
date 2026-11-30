@@ -1,0 +1,49 @@
+= aerospace-focus-app(1)
+include::util/man-attributes.adoc[]
+:manname: aerospace-focus-app
+// tag::purpose[]
+:manpurpose: Focus a window of the app on the focused workspace
+// end::purpose[]
+
+// =========================================================== Synopsis
+== Synopsis
+[verse]
+// tag::synopsis[]
+aerospace focus-app [-h|--help] <app-bundle-id>
+
+// end::synopsis[]
+
+// =========================================================== Description
+== Description
+
+// tag::body[]
+{manpurpose}
+
+Bind it to a key per app to jump straight to that app, for example a mnemonic letter for each app you use often.
+
+* Only windows on the focused workspace count, tiling and floating alike.
+* If the app has several windows there, the most recently focused one comes first. Running the command again while one of the app's windows is focused cycles to its next window.
+* If the app has no window on the focused workspace, nothing changes and the command fails.
+
+Find an app's bundle ID with `aerospace list-apps`.
+
+// =========================================================== Options
+include::./util/conditional-options-header.adoc[]
+
+-h, --help:: Print help
+
+// =========================================================== Arguments
+include::./util/conditional-arguments-header.adoc[]
+
+<app-bundle-id>:: The app's bundle ID, for example `dev.zed.Zed`. Case doesn't matter.
+
+// =========================================================== Examples
+include::./util/conditional-examples-header.adoc[]
+
+* Focus Zed with ctrl-alt-z (in the config): +
+`ctrl-alt-z = 'focus-app dev.zed.Zed'`
+
+// end::body[]
+
+// =========================================================== Footer
+include::./util/man-footer.adoc[]

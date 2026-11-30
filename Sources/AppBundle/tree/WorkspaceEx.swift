@@ -23,6 +23,12 @@ extension Workspace {
         floatingWindowsContainer.children.filterIsInstance(of: Window.self)
     }
 
+    /// Tiling windows in tree order, then floating ones
+    @MainActor
+    var tilingAndFloatingWindows: [Window] {
+        rootTilingContainer.allLeafWindowsRecursive + floatingWindows
+    }
+
     @MainActor
     var floatingWindowsContainer: FloatingWindowsContainer {
         let containers = children.filterIsInstance(of: FloatingWindowsContainer.self)

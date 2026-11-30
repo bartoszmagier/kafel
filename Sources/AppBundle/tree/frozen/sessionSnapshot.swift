@@ -23,7 +23,7 @@ struct SessionSnapshot: Codable, Equatable {
         workspaces = allWorkspaces.map(FrozenWorkspace.init)
         monitors = AppBundle.monitors.map(FrozenMonitor.init)
         var windows: [UInt32: WindowInfo] = [:]
-        for window in allWorkspaces.flatMap({ $0.rootTilingContainer.allLeafWindowsRecursive + $0.floatingWindows }) {
+        for window in allWorkspaces.flatMap(\.tilingAndFloatingWindows) {
             windows[window.windowId] = WindowInfo(
                 appBundleId: window.app.rawAppBundleId,
                 floatingFrame: floatingFrames[window.windowId],
