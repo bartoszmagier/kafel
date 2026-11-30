@@ -43,7 +43,7 @@ If `ratio` is omitted, the layout's default is used.
 
 *Presets per workspace.*
 `[workspace-presets]` maps workspaces to presets.
-Then `apply-preset` without a name arranges the workspace with its own preset, and the preset is applied again whenever a new window appears on that workspace, after the window rules ran.
+Then `apply-preset` without a name arranges the workspace with its own preset, and the preset is applied again whenever a window lands on that workspace: a new window, after the window rules ran, or one moved there with `move-node-to-workspace` or `move-node-to-monitor`.
 
 ----
 [workspace-presets]
@@ -51,7 +51,7 @@ U = 'coding'
 M = 'messaging'
 ----
 
-Applying a preset rebuilds the workspace's layout, so manual changes to the layout of a mapped workspace don't survive new windows.
+Applying a preset rebuilds the workspace's layout, so manual changes to the layout of a mapped workspace don't survive windows landing on it.
 
 // =========================================================== Options
 include::./util/conditional-options-header.adoc[]

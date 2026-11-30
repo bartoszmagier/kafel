@@ -265,7 +265,7 @@ func onWindowDetected(_ env: CmdEnv, _ io: CmdIo, _ window: Window) async -> Int
         appName: window.app.name,
     ))
     let exitCode = await runWindowDetectedCallbacks(env, io, window)
-    await applyWorkspacePreset(afterDetecting: window)
+    await applyWorkspacePreset(containing: window)
     return exitCode
 }
 

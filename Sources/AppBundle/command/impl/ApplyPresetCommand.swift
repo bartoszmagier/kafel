@@ -25,7 +25,7 @@ struct ApplyPresetCommand: Command {
 
 /// Applies the preset that `[workspace-presets]` maps to the window's workspace, if there is one
 @MainActor
-func applyWorkspacePreset(afterDetecting window: Window) async {
+func applyWorkspacePreset(containing window: Window) async {
     guard let workspace = window.nodeWorkspace,
           let preset = config.workspacePresets[workspace.name].flatMap({ config.layoutPresets[$0] })
     else { return }

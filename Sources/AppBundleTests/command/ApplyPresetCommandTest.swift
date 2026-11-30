@@ -146,6 +146,19 @@ final class ApplyPresetCommandTest: XCTestCase {
         assertEquals(root.layoutDescription, .computed(.masterStack, .v, [.window(2), .window(1)]))
     }
 
+    func testWindowMovedToMappedWorkspaceIsArranged() async throws {
+        let parsed = parseConfig(presetsToml + "\n[workspace-presets]\nU = 'coding'\n")
+        config.layoutPresets = parsed.config.layoutPresets
+        config.workspacePresets = parsed.config.workspacePresets
+        let root = Workspace.get(byName: "U").rootTilingContainer.apply {
+            TestWindow.new(id: 1, parent: $0, app: terminal)
+        }
+        assertEquals(TestWindow.new(id: 2, parent: focus.workspace.rootTilingContainer, app: editor).focusWindow(), true)
+
+        try await runCmd("move-node-to-workspace U")
+        assertEquals(root.layoutDescription, .computed(.masterStack, .v, [.window(2), .window(1)]))
+    }
+
     func testUnknownPreset() async {
         config.layoutPresets = parseConfig(presetsToml).config.layoutPresets
         let result = await parseCommand("apply-preset nope").cmdOrDie.run(.defaultEnv, .emptyStdin)
