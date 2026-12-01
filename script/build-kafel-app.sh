@@ -2,12 +2,14 @@
 # Assembles .release/Kafel.app from the SwiftPM release build, without Xcode project generation (xcodegen) and without bash 5.
 # KAFEL_CODESIGN_IDENTITY: a code signing identity name, e.g. "Apple Development". Defaults to ad-hoc signing,
 # with which macOS asks for the Accessibility permission again after every rebuild.
+# KAFEL_VERSION: the version to put into the app. Defaults to `git describe`.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
 bundle_id="com.bartoszmagier.kafel"
 identity="${KAFEL_CODESIGN_IDENTITY:--}"
-version="$(git describe --tags --always --dirty)"
+version="${KAFEL_VERSION:-$(git describe --tags --always --dirty)}"
+version="${version#v}"
 
 swift build -c release --product AeroSpaceApp
 swift build -c release --product kafel

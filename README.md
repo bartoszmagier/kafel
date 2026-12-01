@@ -12,7 +12,17 @@ Kafel reads `~/.kafel.toml` or `~/.config/kafel/kafel.toml`. It never reads or w
 It has its own bundle id (`com.bartoszmagier.kafel`), CLI (`kafel`) and IPC socket, so it can be installed next to AeroSpace.
 Run only one of the two at a time, though, because both react to the same keyboard shortcuts.
 
-Build the app with `script/build-kafel-app.sh` (output in `.release/`). Set `KAFEL_CODESIGN_IDENTITY` to a code signing identity to keep the Accessibility permission across rebuilds.
+Install it with [Homebrew](https://brew.sh/):
+
+```bash
+brew trust --cask bartoszmagier/tap/kafel
+brew install --cask bartoszmagier/tap/kafel
+```
+
+Releases are signed with a self-signed certificate and aren't notarized, so the cask removes the quarantine flag after installing, as AeroSpace's cask does.
+The certificate stays the same across releases, so the Accessibility permission survives updates.
+
+Or build the app with `script/build-kafel-app.sh` (output in `.release/`). Set `KAFEL_CODESIGN_IDENTITY` to a code signing identity to keep the Accessibility permission across rebuilds.
 
 The rest of this README is AeroSpace's. Its documentation applies to Kafel, with the `aerospace` command replaced by `kafel`.
 
