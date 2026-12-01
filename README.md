@@ -41,15 +41,21 @@ brew install --cask bartoszmagier/tap/kafel
 ```
 
 Then open Kafel and allow it in System Settings > Privacy & Security > Accessibility.
+After `brew upgrade`, quit and reopen Kafel: the old version keeps running until you do.
 
-Kafel has its own bundle ID, CLI (`kafel`), config and IPC socket, so it can be installed next to AeroSpace.
+Kafel runs on Apple silicon Macs only.
+It has its own bundle ID, CLI (`kafel`), config and IPC socket, so it can be installed next to AeroSpace.
 Run only one of them at a time, though: both react to the same keyboard shortcuts.
 
-> [!NOTE]
-> Kafel isn't [notarized](https://developer.apple.com/documentation/security/notarizing_macos_software_before_distribution).
-> Releases are signed with a self-signed certificate.
-> The [Homebrew cask](https://github.com/bartoszmagier/homebrew-tap/blob/main/Casks/kafel.rb) removes the `com.apple.quarantine` attribute after installing, as AeroSpace's cask does, so macOS opens Kafel without warnings.
-> Every release is signed with the same certificate, so the Accessibility permission survives updates.
+> [!IMPORTANT]
+> Kafel isn't [notarized](https://developer.apple.com/documentation/security/notarizing_macos_software_before_distribution), and it's signed with a self-signed certificate.
+> The [Homebrew cask](https://github.com/bartoszmagier/homebrew-tap/blob/main/Casks/kafel.rb) removes the `com.apple.quarantine` attribute after installing, as AeroSpace's cask does.
+> That makes macOS skip its Gatekeeper and notarization checks, so it opens Kafel without warnings, but nothing from Apple vouches for the download.
+> What you rely on instead is this repo, its [release workflow](./.github/workflows/release.yml), and the checksum in the cask.
+>
+> The certificate doesn't prove who built Kafel. It's there so the Accessibility permission survives updates: every release is signed with the same one.
+> To check that an installed copy was signed with it, run `codesign -d -r- /Applications/Kafel.app` and look for `certificate leaf = H"1c8e0b906ef3f81328f94efc473f59278bd64b19"`.
+> The certificate's SHA-256 fingerprint is `E9:1D:2A:28:CA:79:2A:46:0E:14:75:F2:2F:60:00:3E:1A:BD:25:85:EA:E9:25:86:4A:B0:39:16:80:47:91:CD`.
 
 ## Configuration
 
@@ -106,7 +112,7 @@ AeroSpace's notes on the project setup apply too: [dev-docs/development.md](./de
 
 ## macOS compatibility table
 
-* Kafel runs on: macOS 13+
+* Kafel runs on: macOS 13+, Apple silicon
 * Building from sources needs: Xcode 26+
 
 ## Credits

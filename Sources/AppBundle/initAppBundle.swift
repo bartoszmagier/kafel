@@ -71,8 +71,8 @@ private let serverHelp = """
     OPTIONS:
       -h, --help              Print help
       -v, --version           Print \(aeroSpaceAppName).app version
-      --config-path <path>    Config path. It will take priority over ~/.aerospace.toml
-                              and ${XDG_CONFIG_HOME}/aerospace/aerospace.toml
+      --config-path <path>    Config path. It will take priority over ~/.kafel.toml
+                              and ${XDG_CONFIG_HOME}/kafel/kafel.toml
       --read-only             Disable window management.
                               Useful if you want to use only debug-windows or other query commands.
     """

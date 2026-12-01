@@ -1,23 +1,25 @@
-name: New Issue
-description: New Issue
+name: New issue
+description: Report a bug or suggest an idea for Kafel
 body:
   - type: markdown
     attributes:
       value: |
-        AeroSpace project doesn't accept Issues directly. Please prefer GitHub Discussions. See: https://github.com/nikitabobko/AeroSpace/issues/947
-  - type: checkboxes
-    id: checkbox
-    attributes:
-      label: 'Sanity check'
-      options:
-        - label: |
-            I read https://github.com/nikitabobko/AeroSpace/issues/947
-          required: true
+        Kafel is a fork of AeroSpace. If the same thing happens in AeroSpace, report it to [AeroSpace](https://github.com/nikitabobko/AeroSpace/discussions) instead.
   - type: textarea
-    id: body
+    id: what
     attributes:
-      label: Body
-      value: |
-        YOUR ISSUE WILL BE IMMEDIATELY CLOSED BY BOT, DON'T OPEN NEW ISSUES DIRECTLY, USE DISCUSSIONS INSTEAD
+      label: What happened, or what would you like?
+      description: For a bug, the steps to reproduce it, what you expected and what happened instead.
     validations:
       required: true
+  - type: input
+    id: version
+    attributes:
+      label: Kafel and macOS version
+      description: The output of `kafel --version`, and the macOS version.
+  - type: textarea
+    id: config
+    attributes:
+      label: Relevant part of your config
+      description: The part of `~/.config/kafel/kafel.toml` involved, if any.
+      render: toml
