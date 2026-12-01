@@ -13,8 +13,9 @@ permissions:
 jobs:
   release:
     runs-on: macos-26
+    environment: release # Holds the signing certificate and the tap's deploy key, for v* tags and main only
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
           fetch-depth: 0 # git describe needs the tags
       - run: ./.github/gh-actions-runner-xcode-select.sh
@@ -62,7 +63,7 @@ jobs:
           ditto -c -k --keepParent "dist/$dir" "dist/$dir.zip"
           echo "SHA256=$(shasum -a 256 "dist/$dir.zip" | awk '{print $1}')" >> "$GITHUB_ENV"
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: ${{ !startsWith(github.ref, 'refs/tags/v') }}
         with:
           name: Kafel-v${{ env.VERSION }}
@@ -74,7 +75,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: gh release create "$GITHUB_REF_NAME" "dist/Kafel-v$VERSION.zip" --title "Kafel $VERSION" --generate-notes
 
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         if: ${{ startsWith(github.ref, 'refs/tags/v') }}
         with:
           repository: bartoszmagier/homebrew-tap

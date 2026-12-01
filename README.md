@@ -1,202 +1,124 @@
-# Kafel
-
-Kafel (Polish for "tile") is a fork of [AeroSpace](https://github.com/nikitabobko/AeroSpace) by Nikita Bobko, an i3-like tiling window manager for macOS.
-Its config started from AeroSpace's TOML format (with the `config-version = 2` rules) and goes its own way from there. It adds more ways to place windows:
-
-- Computed layouts: `layout master-stack|centered-master|dwindle|grid`
-- Snapping windows to regions: `kafel place left-half left-third left-two-thirds`, or a custom region like `20%,0%,60%,100%`
-- Layout presets: a `[layout-presets.<name>]` config table, applied with `kafel apply-preset <name>`
-- Window rules with geometry: `run = 'place center'` in `[[on-window-detected]]`
-
-Kafel reads `~/.kafel.toml` or `~/.config/kafel/kafel.toml`. It never reads or writes the AeroSpace config.
-It has its own bundle id (`com.bartoszmagier.kafel`), CLI (`kafel`) and IPC socket, so it can be installed next to AeroSpace.
-Run only one of the two at a time, though, because both react to the same keyboard shortcuts.
-
-Install it with [Homebrew](https://brew.sh/):
-
-```bash
-brew trust --cask bartoszmagier/tap/kafel
-brew install --cask bartoszmagier/tap/kafel
-```
-
-Releases are signed with a self-signed certificate and aren't notarized, so the cask removes the quarantine flag after installing, as AeroSpace's cask does.
-The certificate stays the same across releases, so the Accessibility permission survives updates.
-
-Or build the app with `script/build-kafel-app.sh` (output in `.release/`). Set `KAFEL_CODESIGN_IDENTITY` to a code signing identity to keep the Accessibility permission across rebuilds.
-
-The rest of this README is AeroSpace's. Its documentation applies to Kafel, with the `aerospace` command replaced by `kafel`.
-
----
-
-# AeroSpace Beta [![Build](https://github.com/nikitabobko/AeroSpace/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/nikitabobko/AeroSpace/actions/workflows/build.yml)
+# Kafel [![Build](https://github.com/bartoszmagier/kafel/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/bartoszmagier/kafel/actions/workflows/build.yml)
 
 <img src="./resources/Assets.xcassets/AppIcon.appiconset/icon.png" width="40%" align="right">
 
-AeroSpace is an i3-like tiling window manager for macOS
+Kafel (Polish for "tile") is a tiling window manager for macOS, built on [AeroSpace](https://github.com/nikitabobko/AeroSpace)
 
-Videos:
-- [YouTube 91 sec Demo](https://www.youtube.com/watch?v=UOl7ErqWbrk)
-- [YouTube Guide by Josean Martinez](https://www.youtube.com/watch?v=-FoWClVHG5g)
+Kafel is a fork of AeroSpace by [Nikita Bobko](https://github.com/nikitabobko) and its contributors.
+Everything that makes AeroSpace great is theirs: the i3-like tree of containers, its own emulation of workspaces, proper multi-monitor support, and a CLI-first, plain-text configuration.
+Kafel adds more ways to arrange windows on top of that, mostly for big and ultrawide monitors.
 
 Docs:
-- [AeroSpace Guide](https://nikitabobko.github.io/AeroSpace/guide)
-- [AeroSpace Commands](https://nikitabobko.github.io/AeroSpace/commands)
-- [AeroSpace Goodies](https://nikitabobko.github.io/AeroSpace/goodies)
+- [AeroSpace Guide](https://nikitabobko.github.io/AeroSpace/guide) and [AeroSpace Commands](https://nikitabobko.github.io/AeroSpace/commands) apply to Kafel, with the `aerospace` command replaced by `kafel`
+- Kafel's own commands: [`place`](./docs/aerospace-place.adoc), [`tile`](./docs/aerospace-tile.adoc), [`apply-preset`](./docs/aerospace-apply-preset.adoc), [`focus-app`](./docs/aerospace-focus-app.adoc), [`command-bar`](./docs/aerospace-command-bar.adoc), [`sticky`](./docs/aerospace-sticky.adoc), and computed layouts in [`layout`](./docs/aerospace-layout.adoc)
 
 ## Key features
 
-- Tiling window manager based on a [tree paradigm](https://nikitabobko.github.io/AeroSpace/guide#tree)
-- [i3](https://i3wm.org/) inspired
-- Fast workspaces switching without animations and without the necessity to disable SIP
-- AeroSpace employs its [own emulation of virtual workspaces](https://nikitabobko.github.io/AeroSpace/guide#emulation-of-virtual-workspaces) instead of relying on native macOS Spaces due to [their considerable limitations](https://nikitabobko.github.io/AeroSpace/guide#emulation-of-virtual-workspaces)
-- Plain text configuration (dotfiles friendly). See: [default-config.toml](https://nikitabobko.github.io/AeroSpace/guide#default-config)
-- CLI first (manpages and shell completion included)
-- Doesn't require disabling SIP (System Integrity Protection)
-- [Proper multi-monitor support](https://nikitabobko.github.io/AeroSpace/guide#multiple-monitors) (i3-like paradigm)
+Everything AeroSpace has, plus:
+
+- **Computed layouts**, like in dwm or xmonad: `master-stack`, `centered-master` (made for ultrawide monitors), `dwindle` and `grid`.
+  The master's share is a `ratio` that `resize` changes
+- **Snap windows to regions**: halves, thirds, quarters or your own `20%,0%,60%,100%`.
+  Run `place` again to cycle through regions, like Rectangle.
+  A placed window keeps its region when its workspace moves to another monitor, and when the app resizes itself
+- **Move windows around a layout without floating them**: `tile left|right|center` puts the window at that spot of the layout, for example the master of `master-stack`
+- **Layout presets**: describe a workspace once (layout, app order, ratio, which apps float where), and Kafel arranges it whenever a window opens on it or moves to it
+- **One key per app**: `focus-app dev.zed.Zed` jumps to Zed on any visible workspace, and cycles through its windows on repeat
+- **Command bar**: switch to any window by typing a few letters of its app, title or workspace. It learns which window you pick for a query
+- **Sticky windows** that stay on screen and in front while you switch workspaces, for a video or a calculator
+- **Settings window** (⌘,) for the general options and gaps. It edits the config file in place and keeps your comments and formatting
+- **Survives its own restarts**: Kafel saves the window arrangement and puts every window back when it starts again, for example after an update
+- **Window rules for tricky apps**: match a window by its accessibility identifier, e.g. VLC's video window but not its playlist
+- **Native macOS 26 look**, with Liquid Glass and its own accent colour
 
 ## Installation
 
-Install via [Homebrew](https://brew.sh/) to get autoupdates (Preferred)
+Install via [Homebrew](https://brew.sh/):
 
+```bash
+brew trust --cask bartoszmagier/tap/kafel # Homebrew loads casks from third-party taps only once they're trusted
+brew install --cask bartoszmagier/tap/kafel
 ```
-brew install --cask nikitabobko/tap/aerospace
-```
 
-In multi-monitor setup please make sure that monitors [are properly arranged](https://nikitabobko.github.io/AeroSpace/guide#proper-monitor-arrangement).
+Then open Kafel and allow it in System Settings > Privacy & Security > Accessibility.
 
-Other installation options: https://nikitabobko.github.io/AeroSpace/guide#installation
+Kafel has its own bundle ID, CLI (`kafel`), config and IPC socket, so it can be installed next to AeroSpace.
+Run only one of them at a time, though: both react to the same keyboard shortcuts.
 
 > [!NOTE]
-> By using AeroSpace, you acknowledge that it's not [notarized](https://developer.apple.com/documentation/security/notarizing_macos_software_before_distribution).
->
-> Notarization is a "security" feature by Apple.
-> You send binaries to Apple, and they either approve them or not.
-> In reality, notarization is about building binaries the way Apple likes it.
->
-> I don't have anything against notarization as a concept.
-> I specifically don't like the way Apple does notarization.
-> I don't have time to deal with Apple.
->
-> [Homebrew installation script](https://github.com/nikitabobko/homebrew-tap/blob/main/Casks/aerospace.rb) is configured to
-> automatically delete `com.apple.quarantine` attribute, that's why the app should work out of the box, without any warnings that
-> "Apple cannot check AeroSpace for malicious software"
+> Kafel isn't [notarized](https://developer.apple.com/documentation/security/notarizing_macos_software_before_distribution).
+> Releases are signed with a self-signed certificate.
+> The [Homebrew cask](https://github.com/bartoszmagier/homebrew-tap/blob/main/Casks/kafel.rb) removes the `com.apple.quarantine` attribute after installing, as AeroSpace's cask does, so macOS opens Kafel without warnings.
+> Every release is signed with the same certificate, so the Accessibility permission survives updates.
 
-## Community, discussions, issues
+## Configuration
 
-AeroSpace project doesn't accept Issues directly - we ask you to create a [Discussion](https://github.com/nikitabobko/AeroSpace/discussions) first.
-Please read [CONTRIBUTING.md](./CONTRIBUTING.md) for more details.
+Kafel reads `~/.config/kafel/kafel.toml` or `~/.kafel.toml`.
+It never reads or writes the AeroSpace config.
+The format is AeroSpace's, with the `config-version = 2` rules, and the [default config](./docs/config-examples/default-config.toml) is a good start.
 
-Community discussions happen at GitHub Discussions.
-There you can discuss bugs, propose new features, ask your questions, show off your setup, or just chat.
+A taste of what Kafel adds:
 
-There are 7 channels:
--   [#all](https://github.com/nikitabobko/AeroSpace/discussions).
-    [RSS](https://github.com/nikitabobko/AeroSpace/discussions.atom?discussions_q=sort%3Adate_created).
-    Feed with all discussions.
--   [#announcements](https://github.com/nikitabobko/AeroSpace/discussions/categories/announcements).
-    [RSS](https://github.com/nikitabobko/AeroSpace/discussions/categories/announcements.atom?discussions_q=category%3Aannouncements+sort%3Adate_created).
-    Only maintainers can post here.
-    Highly moderated traffic.
--   [#announcements-releases](https://github.com/nikitabobko/AeroSpace/discussions/categories/announcements-releases).
-    [RSS](https://github.com/nikitabobko/AeroSpace/discussions/categories/announcements-releases.atom?discussions_q=category%3Aannouncements-releases+sort%3Adate_created).
-    Announcements about non-patch releases.
-    Only maintainers can post here.
--   [#feature-ideas](https://github.com/nikitabobko/AeroSpace/discussions/categories/feature-ideas).
-    [RSS](https://github.com/nikitabobko/AeroSpace/discussions/categories/feature-ideas.atom?discussions_q=category%3Afeature-ideas+sort%3Adate_created).
--   [#general](https://github.com/nikitabobko/AeroSpace/discussions/categories/general).
-    [RSS](https://github.com/nikitabobko/AeroSpace/discussions/categories/general.atom?discussions_q=sort%3Adate_created+category%3Ageneral).
--   [#potential-bugs](https://github.com/nikitabobko/AeroSpace/discussions/categories/potential-bugs).
-    [RSS](https://github.com/nikitabobko/AeroSpace/discussions/categories/potential-bugs.atom?discussions_q=category%3Apotential-bugs+sort%3Adate_created).
-    If you think that you have encountered a bug, you can discuss your bugs here.
--   [#questions-and-answers](https://github.com/nikitabobko/AeroSpace/discussions/categories/questions-and-answers).
-    [RSS](https://github.com/nikitabobko/AeroSpace/discussions/categories/questions-and-answers.atom?discussions_q=category%3Aquestions-and-answers+sort%3Adate_created).
-    Everyone is welcome to ask questions.
-    Everyone is encouraged to answer other people's questions.
+```toml
+[mode.main.binding]
+alt-period = 'layout centered-master master-stack tiles' # Cycle through layouts
+alt-backtick = 'command-bar'
+ctrl-alt-shift-cmd-z = 'focus-app dev.zed.Zed'           # One key per app
+alt-shift-p = 'mode place'
+
+[mode.place.binding]
+h = ['place left-half left-third left-two-thirds', 'mode main'] # Press h again to cycle
+l = ['place right-half right-third right-two-thirds', 'mode main']
+c = ['place center', 'mode main']
+t = ['layout tiling', 'mode main']
+
+# Workspace U is for coding: Zed as the master, the terminal next to it, Spotify floating in the right third
+[workspace-presets]
+U = 'coding'
+
+[layout-presets.coding]
+layout = 'master-stack'
+ratio = '65%'
+order = ['dev.zed.Zed', 'com.googlecode.iterm2']
+place = { 'com.spotify.client' = 'right-third' }
+
+# Float a calculator in the middle of the screen whenever it opens
+[[on-window-detected]]
+if.app-id = 'com.nikolaeu.numi-setapp'
+run = 'place 35%,25%,30%,50%'
+```
 
 ## Project status
 
-Public Beta. AeroSpace can be used as a daily driver, but expect breaking changes until 1.0 is reached.
+Kafel is my personal fork, and I use it as my daily driver.
+It's based on AeroSpace v0.21.3-Beta, and its config can drift away from AeroSpace's over time.
 
-What stops us from 1.0 release:
-- [x] https://github.com/nikitabobko/AeroSpace/issues/131 Performance. Implement thread-per-application to circumvent macOS blocking AX API.
-- [ ] https://github.com/nikitabobko/AeroSpace/issues/1215 _Big refactoring_. Rewrite mutable double-linked core tree data structure to immutable single-linked persistent tree.
-  Important for: stability and potential performance
-  - [ ] https://github.com/nikitabobko/AeroSpace/issues/1216 The big refactoring will help us to fix stability issue that windows may randomly jump to the focused workspace
-  - [ ] https://github.com/nikitabobko/AeroSpace/issues/68 The big refactoring will help us to support macOS native tabs
-- [x] https://github.com/nikitabobko/AeroSpace/issues/278 Implement shell-like combinators.
-  Ignore a lot of crazy fuss in the issue,
-  We are most probably going with the minimal approach to only introduce common shell-combinators: `||`, `&&`, `;` and `eval` command to send multiple commands in one go.
-- [ ] https://github.com/nikitabobko/AeroSpace/issues/1012 Investigate a possibility to use `CGEvent.tapCreate` API for global hotkeys
-  - [ ] https://github.com/nikitabobko/AeroSpace/issues/28 Maybe it will allow to distinguish left and right modifiers. Maybe not
-
-Big and important issues which will go after 1.0 release:
-- [ ] https://github.com/nikitabobko/AeroSpace/issues/2 sticky windows
-- [ ] https://github.com/nikitabobko/AeroSpace/issues/260 Dynamic TWM
+Found a bug or have an idea? [Open an issue](https://github.com/bartoszmagier/kafel/issues) here.
+Please don't report Kafel's issues to AeroSpace, unless they also happen in AeroSpace itself.
 
 ## Development
 
-A notes on how to setup the project, build it, how to run the tests, etc. can be found here: [dev-docs/development.md](./dev-docs/development.md)
+Build the app with `script/build-kafel-app.sh` (output in `.release/`), and run the tests with `swift test`.
+Set `KAFEL_CODESIGN_IDENTITY` to a code signing identity to keep the Accessibility permission across rebuilds.
 
-## Project values
-
-**Values**
-- AeroSpace is targeted at advanced users and developers
-- Keyboard centric
-- Breaking changes (configuration files, CLI, behavior) are avoided as much as possible, but it must not let the software stagnate.
-  Thus breaking changes can happen, but with careful considerations and helpful message.
-  [Semver](https://semver.org/) major version is bumped in case of a breaking change (It's all guaranteed once AeroSpace reaches 1.0 version, until then breaking changes just happen)
-- AeroSpace doesn't use GUI, unless necessarily
-  - AeroSpace will never provide a GUI for configuration.
-    For advanced users, it's easier to edit a configuration file in text editor rather than navigating through checkboxes in GUI.
-  - Status menu icon is ok, because visual feedback is needed
-- Provide _practical_ features. Fancy appearance features are not _practical_ (e.g. window borders, transparency, animations, etc.)
-- "dark magic" (aka "private APIs", "code injections", etc.) must be avoided as much as possible
-  - Right now, AeroSpace uses only a single private API to get window ID of accessibility object `_AXUIElementGetWindow`.
-    Everything else is [macOS public accessibility API](https://developer.apple.com/documentation/applicationservices/axuielement_h).
-  - AeroSpace will never require you to disable SIP (System Integrity Protection).
-  - The goal is to make AeroSpace easily maintainable, and resistant to macOS updates.
-
-**Non Values**
-- Play nicely with existing macOS features.
-  If limitations are imposed then AeroSpace won't play nicely with existing macOS features
-  (For example, AeroSpace doesn't acknowledge the existence of macOS Spaces, and it uses [emulation of its own workspaces](https://nikitabobko.github.io/AeroSpace/guide#emulation-of-virtual-workspaces))
-- Ricing.
-  AeroSpace provides only a very minimal support for ricing - gaps and a few callbacks for integrations with bars.
-  The current maintainer doesn't care about ricing.
-  Ricing issues are not a priority, and they are mostly ignored.
-  The ricing stance can change only with the appearance of more maintainers.
+A `v*` tag builds, signs and publishes a release, and updates the Homebrew cask ([release.yml](./.github/workflows/release.yml)).
+AeroSpace's notes on the project setup apply too: [dev-docs/development.md](./dev-docs/development.md)
 
 ## macOS compatibility table
 
-* AeroSpace binary runs on: macOS 13+
-* AeroSpace debug build from sources is supported on: macOS 14+
-* AeroSpace release build from sources is supported on: macOS 15+ (Requires Xcode 26+)
+* Kafel runs on: macOS 13+
+* Building from sources needs: Xcode 26+
 
-## Sponsorship
+## Credits
 
-AeroSpace is developed and maintained in my free time.
-If you find it useful, [consider sponsoring](https://github.com/sponsors/nikitabobko#sponsors).
+Kafel wouldn't exist without [AeroSpace](https://github.com/nikitabobko/AeroSpace).
+AeroSpace is developed and maintained in its author's free time. If you like what it does, [consider sponsoring Nikita Bobko](https://github.com/sponsors/nikitabobko#sponsors).
 
-## People who have write access
+## License
 
-In alphabetical order:
-
-- [@mobile-ar](https://github.com/mobile-ar)
-- [@nikitabobko](https://github.com/nikitabobko)
-- [@rickyz](https://github.com/rickyz)
-
-## Tip of the day
-
-```bash
-defaults write -g NSWindowShouldDragOnGesture -bool true
-```
-
-Now, you can move windows by holding `ctrl`+`cmd` and dragging any part of the window (not necessarily the window title)
-
-Source: [reddit](https://www.reddit.com/r/MacOS/comments/k6hiwk/keyboard_modifier_to_simplify_click_drag_of/)
+MIT, like AeroSpace. See [LICENSE.txt](./LICENSE.txt).
 
 ## Related projects
 
+- [AeroSpace](https://github.com/nikitabobko/AeroSpace) - i3-like tiling window manager for macOS, which Kafel is based on
 - [Amethyst](https://github.com/ianyh/Amethyst) - tiling window manager à la xmonad
-- [InstantSpaceSwitcher](https://github.com/jurplel/InstantSpaceSwitcher) - Instant space switching by synthesizing trackpad gesture with an artificially high velocity
-- [yabai](https://github.com/koekeishiya/yabai) - a tiling window manager for macOS based on binary space partitioning
