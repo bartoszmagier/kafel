@@ -5,6 +5,7 @@ final class TestWindow: Window, CustomStringConvertible {
     private var _rect: Rect?
     var isMacosFullscreenForTest = false
     var axIdentifierForTest: String? = nil
+    var isDialogForTest = false
     var raiseCountForTest = 0
 
     @MainActor
@@ -50,6 +51,8 @@ final class TestWindow: Window, CustomStringConvertible {
     }
 
     override func isMacosFullscreen(_ cm: CancellationMode) async throws -> Bool { isMacosFullscreenForTest }
+
+    @MainActor override func isDialog(_ cm: CancellationMode) async throws -> Bool { isDialogForTest }
 
     override func setAxFrame(_ topLeft: CGPoint?, _ size: CGSize?) {
         let current = _rect ?? Rect(topLeftX: 0, topLeftY: 0, width: 0, height: 0)

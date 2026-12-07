@@ -24,6 +24,7 @@ Applying a preset:
 
 . Flattens the workspace tree, so all tiling windows become children of the root container
 . Tiles the windows of the apps listed in `order` in that order, even if they were floating.
+  Dialogs and popups of these apps, such as settings windows or browser extension windows, stay floating.
   The first window becomes the master window of `master-stack`, `centered-master` and `dwindle` layouts.
   Windows of apps that aren't listed follow, keeping their relative order
 . Sets the root container's `layout`, `orientation` and `ratio`

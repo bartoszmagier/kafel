@@ -109,6 +109,7 @@ final class MacWindow: Window {
     override func getAxIdentifier(_ cm: CancellationMode) async throws -> String? { try await macApp.getAxIdentifier(windowId, cm) }
     override func isMacosFullscreen(_ cm: CancellationMode) async throws -> Bool { try await macApp.isMacosNativeFullscreen(windowId, cm) == true }
     override func isMacosMinimized(_ cm: CancellationMode) async throws -> Bool { try await macApp.isMacosNativeMinimized(windowId, cm) == true }
+    @MainActor override func isDialog(_ cm: CancellationMode) async throws -> Bool { try await isDialogHeuristic(getWindowLevel(for: windowId), cm) }
 
     @MainActor override func nativeFocus() {
         macApp.nativeFocus(windowId)

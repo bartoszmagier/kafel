@@ -78,6 +78,36 @@ final class ApplyPresetCommandTest: XCTestCase {
         assertEquals(focus.windowOrNil?.windowId, 1)
     }
 
+    func testApplyPresetKeepsDialogsOfListedAppsFloating() async throws {
+        config.layoutPresets = parseConfig(presetsToml).config.layoutPresets
+        let workspace = Workspace.get(byName: name)
+        workspace.rootTilingContainer.apply {
+            assertEquals(TestWindow.new(id: 1, parent: $0, app: terminal).focusWindow(), true)
+        }
+        TestWindow.new(id: 2, parent: workspace.floatingWindowsContainer, app: editor)
+        TestWindow.new(id: 3, parent: workspace.floatingWindowsContainer, app: editor).isDialogForTest = true
+
+        try await runCmd("apply-preset coding")
+
+        assertEquals(workspace.rootTilingContainer.layoutDescription, .computed(.masterStack, .v, [.window(2), .window(1)]))
+        assertTrue(try XCTUnwrap(Window.get(byId: 3)).isFloating)
+    }
+
+    func testNewDialogOnMappedWorkspaceStaysFloating() async {
+        let parsed = parseConfig(presetsToml + "\n[workspace-presets]\n\(tomlQuotedKey(name)) = 'coding'\n")
+        config.layoutPresets = parsed.config.layoutPresets
+        config.workspacePresets = parsed.config.workspacePresets
+        let workspace = Workspace.get(byName: name)
+        let root = workspace.rootTilingContainer.apply {
+            TestWindow.new(id: 1, parent: $0, app: editor)
+        }
+        let popup = TestWindow.new(id: 2, parent: workspace.floatingWindowsContainer, app: editor)
+        popup.isDialogForTest = true
+        _ = await onWindowDetected(.defaultEnv, CmdIoImpl.emptyStdinIgnoringOut, popup)
+        assertTrue(popup.isFloating)
+        assertEquals(root.layoutDescription, .computed(.masterStack, .v, [.window(1)]))
+    }
+
     func testPresetWithoutRatioResetsRatio() async throws {
         config.layoutPresets = parseConfig(presetsToml).config.layoutPresets
         let root = Workspace.get(byName: name).rootTilingContainer.apply {

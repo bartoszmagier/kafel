@@ -41,7 +41,13 @@ func applyPreset(_ preset: LayoutPreset, to workspace: Workspace) async {
     func region(_ window: Window) -> PlacementRegion? { window.app.rawAppBundleId.flatMap { preset.place[$0] } }
     func rank(_ window: Window) -> Int { window.app.rawAppBundleId.flatMap { preset.order.firstIndex(of: $0) } ?? preset.order.count }
 
-    let toTile = (tilingWindows + floatingWindows.filter { rank($0) < preset.order.count })
+    var floatingToTile: [Window] = []
+    // Dialogs and popups of listed apps, e.g. browser extension windows, stay floating.
+    // So does a window that fails the check: a wrongly tiled popup reshuffles the whole workspace
+    for window in floatingWindows where rank(window) < preset.order.count {
+        if (try? await window.isDialog(.nonCancellable)) == false { floatingToTile.append(window) }
+    }
+    let toTile = (tilingWindows + floatingToTile)
         .filter { region($0) == nil }
         .enumerated()
         .sorted { (rank($0.element), $0.offset) < (rank($1.element), $1.offset) }
