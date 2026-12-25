@@ -30,7 +30,7 @@ struct SettingsButton: View {
 }
 
 enum SettingsCategory: String, CaseIterable, Identifiable {
-    case general, gaps
+    case general, gaps, apps
 
     var id: String { rawValue }
 
@@ -38,6 +38,7 @@ enum SettingsCategory: String, CaseIterable, Identifiable {
         switch self {
             case .general: "General"
             case .gaps: "Gaps"
+            case .apps: "Apps"
         }
     }
 
@@ -45,6 +46,7 @@ enum SettingsCategory: String, CaseIterable, Identifiable {
         switch self {
             case .general: "gearshape"
             case .gaps: "square.split.2x2"
+            case .apps: "macwindow.on.rectangle"
         }
     }
 
@@ -52,7 +54,13 @@ enum SettingsCategory: String, CaseIterable, Identifiable {
         switch self {
             case .general: ""
             case .gaps: "gaps gap inner outer spacing margin padding monitor screen edge"
+            case .apps: "apps window rules on-window-detected"
         }
+    }
+
+    /// A query names the category when one of its terms starts with it. Shorter queries are names of workspaces or keys
+    func isNamed(by query: String) -> Bool {
+        query.count >= 3 && searchTerms.split(separator: " ").contains { $0.lowercased().hasPrefix(query.lowercased()) }
     }
 }
 
@@ -80,27 +88,49 @@ private struct SettingsDetail: View {
     @ObservedObject var model: SettingsModel
     let category: SettingsCategory
     let query: String
+    @State private var addsApp = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion: Bool
 
     var body: some View {
-        Form {
-            if let errorMessage = model.errorMessage {
-                Section {
-                    ErrorRow(message: errorMessage) { model.errorMessage = nil }
+        ScrollViewReader { proxy in
+            Form {
+                if let errorMessage = model.errorMessage {
+                    Section {
+                        ErrorRow(message: errorMessage) { model.errorMessage = nil }
+                    }
+                }
+                if query.isEmpty {
+                    switch category {
+                        case .general: generalSections(GeneralSetting.all)
+                        case .gaps: GapsSection(model: model)
+                        case .apps: AppsSections(model: model, apps: model.windowRules.apps, others: model.windowRules.others, isSearch: false) { addsApp = true }
+                    }
+                } else {
+                    searchResults
                 }
             }
-            if query.isEmpty {
-                switch category {
-                    case .general: generalSections(GeneralSetting.all)
-                    case .gaps: GapsSection(model: model)
+            .formStyle(.grouped)
+            .sheet(isPresented: $addsApp) {
+                AddAppSheet(model: model, isPresented: $addsApp) { appId in
+                    DispatchQueue.main.async {
+                        withAnimation(reduceMotion ? nil : .default) { proxy.scrollTo(appId, anchor: .center) }
+                    }
                 }
-            } else {
-                searchResults
             }
         }
-        .formStyle(.grouped)
         .navigationTitle(query.isEmpty ? category.title : "Search")
         .navigationSubtitle(configFileDescription)
         .toolbar {
+            if category == .apps {
+                ToolbarItem(placement: .primaryAction) {
+                    Button { addsApp = true } label: {
+                        Label("Add App…", systemImage: "plus")
+                    }
+                    .keyboardShortcut("n", modifiers: .command)
+                    .help("Add a rule for an app")
+                    .disabled(!model.windowRules.canAddRules)
+                }
+            }
             ToolbarItem(placement: .primaryAction) {
                 Button { model.openConfigFile() } label: {
                     Label("Open Config File…", systemImage: "doc.text")
@@ -120,11 +150,15 @@ private struct SettingsDetail: View {
         let matchingGeneral = GeneralSetting.all.filter { $0.matches(query) }
         let gapsMatch = SettingsCategory.gaps.searchTerms.localizedCaseInsensitiveContains(query) ||
             GapField.allCases.contains { $0.title.localizedCaseInsensitiveContains(query) }
+        let (matchingApps, matchingOthers) = model.windowRules.matching(query)
         generalSections(matchingGeneral)
         if gapsMatch {
             GapsSection(model: model)
         }
-        if matchingGeneral.isEmpty && !gapsMatch {
+        if !matchingApps.isEmpty || !matchingOthers.isEmpty {
+            AppsSections(model: model, apps: matchingApps, others: matchingOthers, isSearch: true) { addsApp = true }
+        }
+        if matchingGeneral.isEmpty && !gapsMatch && matchingApps.isEmpty && matchingOthers.isEmpty {
             Text("No settings match “\(query)”").foregroundStyle(.secondary)
         }
     }
@@ -151,7 +185,7 @@ struct GeneralSetting: Identifiable {
 
         var title: String {
             switch self {
-                case .app: "App"
+                case .app: aeroSpaceAppName
                 case .layout: "Layout"
                 case .normalization: "Normalization"
             }
@@ -470,7 +504,7 @@ private struct GapsSection: View {
     }
 }
 
-private struct ErrorRow: View {
+struct ErrorRow: View {
     let message: String
     let onDismiss: () -> Void
 

@@ -26,7 +26,7 @@ Everything AeroSpace has, plus:
 - **One key per app**: `focus-app dev.zed.Zed` jumps to Zed on any visible workspace, and cycles through its windows on repeat
 - **Command bar**: switch to any window by typing a few letters of its app, title or workspace. It learns which window you pick for a query
 - **Sticky windows** that stay on screen and in front while you switch workspaces, for a video or a calculator
-- **Settings window** (⌘,) for the general options and gaps. It edits the config file in place and keeps your comments and formatting
+- **Settings window** (⌘,) for the general options, gaps, and which workspace each app's windows open on. It edits the config file in place and keeps your comments and formatting
 - **Survives its own restarts**: Kafel saves the window arrangement and puts every window back when it starts again, for example after an update
 - **Window rules for tricky apps**: match a window by its accessibility identifier, e.g. VLC's video window but not its playlist
 - **Native macOS 26 look**, with Liquid Glass and its own accent colour
