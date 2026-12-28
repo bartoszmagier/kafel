@@ -3,10 +3,14 @@
 # (launching apps, the kafel CLI's window commands, AppleScript, desktop-control MCP tools)
 # until the owner approved a manual test session. The /ticket skill writes the approval
 # (an epoch deadline) to .claude/state/manual-test-approved-until after asking the owner.
+# This catches accidents. It matches command text, so it isn't a security boundary against an agent that works around it.
 use strict;
 use warnings;
 use JSON::PP;
 use File::Basename qw(dirname);
+
+my $max_approval_seconds = 2 * 60 * 60;
+my $non_desktop_mcp = qr/^mcp__(?:linear|context7|plugin_context7_context7)__/;
 
 my $raw = do { local $/; <STDIN> };
 my $event = eval { decode_json($raw) };
@@ -26,27 +30,29 @@ if ($command =~ /manual-test-approved-until/ || $path =~ /manual-test-approved-u
 
 exit 0 if approved();
 
-if ($tool =~ /^mcp__/ && $tool =~ /computer|screenshot|mouse|keyboard|click|chrome-devtools|type_text/i) {
-    block("$tool drives the desktop");
+if ($tool =~ /^mcp__/ && $tool !~ $non_desktop_mcp) {
+    block("$tool isn't on the hook's list of MCP servers that can't touch the desktop");
 }
 
 if ($tool eq 'Bash') {
-    my $start = qr/(?:^|[;&|(`]|\$\()\s*(?:sudo\s+|env\s+(?:\S+=\S*\s+)*)?/m;
+    my $wrapper = qr/(?:[\w.~\/][^\s"';&|()=]*\/)?(?:sudo|env|nohup|exec|command|time|xargs|bash|sh|zsh|then|do|else)\s+|\w+=\S*\s+|-\S+\s+/;
+    # Where a program name can start, including its optional quote and path
+    my $start = qr/(?:^|[;&|({`])\s*(?:$wrapper)*["']?(?:[^\s"';&|()]*\/)?/m;
     my %reasons = (
         qr/${start}open\s/                                        => 'opens an app, file or URL on the desktop',
         qr/${start}(?:osascript|cliclick|screencapture)\b/        => 'scripts or captures the desktop',
         qr/${start}(?:killall|pkill)\b/                           => 'quits running apps',
         qr/${start}defaults\s+write\b/                            => "changes an app's settings",
-        qr/${start}tccutil\b|reset-accessibility-permission/      => 'resets macOS permissions',
+        qr/${start}tccutil\b|${start}reset-accessibility-permission/ => 'resets macOS permissions',
         qr/${start}brew\s+(?:install|reinstall|upgrade|uninstall)\b[^;&|]*kafel/i => 'changes the installed Kafel',
         qr/${start}swift\s+run\b/                                 => 'launches a built binary',
-        qr{Kafel\.app/Contents/MacOS/|${start}\S*/AeroSpaceApp(?:\s|$)}m => 'launches the window manager',
+        qr{Kafel\.app/Contents/MacOS/|${start}(?:AeroSpaceApp|run-debug\.sh)(?:["'\s;&|)]|$)}m => 'launches the window manager',
     );
     for my $pattern (keys %reasons) {
         block($reasons{$pattern}) if $command =~ $pattern;
     }
     my $read_only = qr/^(?:list-apps|list-windows|list-workspaces|list-monitors|list-modes|list-exec-env-vars|config)$/;
-    while ($command =~ /${start}(?:\S*\/)?kafel\s+([a-z][\w-]*)/g) {
+    while ($command =~ /${start}(?:kafel|aerospace|run-cli\.sh)["']?\s+([a-z][\w-]*)/g) {
         block("`kafel $1` changes the live window layout") unless $1 =~ $read_only;
     }
 }
@@ -58,7 +64,7 @@ sub approved {
     my $deadline = <$fh> // '';
     close $fh;
     $deadline =~ s/\s+//g;
-    return $deadline =~ /^\d+$/ && $deadline > time;
+    return $deadline =~ /^\d+$/ && $deadline > time && $deadline <= time + $max_approval_seconds;
 }
 
 sub block {

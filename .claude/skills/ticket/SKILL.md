@@ -73,7 +73,7 @@ If QA's report has a **MANUAL TEST REQUEST**, show its summary (what moves on sc
 
 Never assume permission, and never carry an earlier approval over to a new session.
 
-- **QA runs it**: write the approval, valid for the stated duration plus 10 minutes, then resume QA with "The owner approved the manual test session. Run exactly the listed steps":
+- **QA runs it**: write the approval, valid for the stated duration plus 10 minutes (the hook ignores approvals longer than 2 hours), then resume QA with "The owner approved the manual test session. Run exactly the listed steps":
   ```
   mkdir -p .claude/state && echo $(( $(date +%s) + <minutes>*60 )) > .claude/state/manual-test-approved-until
   ```
