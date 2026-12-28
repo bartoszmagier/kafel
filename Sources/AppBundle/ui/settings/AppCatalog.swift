@@ -50,13 +50,7 @@ final class AppCatalog {
 
     /// Apps with a window that Kafel manages, which includes menu bar apps such as CleanShot
     private func managedBundleIds() -> Set<String> {
-        Set(MacWindow.allWindows.filter { window in
-            switch window.windowParentCases {
-                case .tilingContainer, .floatingWindowsContainer, .macosMinimizedWindowsContainer,
-                     .macosFullscreenWindowsContainer, .macosHiddenAppsWindowsContainer: true
-                case .macosPopupWindowsContainer, .unbound: false
-            }
-        }.compactMap(\.app.rawAppBundleId))
+        ruleManagedBundleIds(MacWindow.allWindows)
     }
 
     /// Where the app's most recently focused window is, as a rule would put it

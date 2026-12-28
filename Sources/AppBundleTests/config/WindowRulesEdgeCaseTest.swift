@@ -15,7 +15,7 @@ final class WindowRulesEdgeCaseTest: XCTestCase {
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         file = directory.appending(path: "kafel.toml")
         model = SettingsModel()
-        model.reloadsConfigAfterSaving = false
+        model.reloadAfterSaving = nil
         model.configFileOverride = file
         model.appName = { _ in nil }
     }

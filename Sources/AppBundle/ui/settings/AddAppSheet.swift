@@ -85,7 +85,7 @@ struct AddAppSheet: View {
                         WarningLine(message: warning)
                     }
                 } footer: {
-                    Text("The rule applies to windows that open after you add it.")
+                    Text("The rule applies to windows that open after you add it. To move open windows too, use Apply to Open Windows in its row.")
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
                 }

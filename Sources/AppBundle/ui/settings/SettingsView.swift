@@ -80,6 +80,7 @@ struct SettingsView: View {
         }
         .searchable(text: $query, placement: .sidebar, prompt: "Search settings")
         .onAppear { model.refresh() }
+        .onDisappear { model.clearApplyStatus() }
         .onReceive(NotificationCenter.default.publisher(for: NSWindow.didBecomeKeyNotification)) { _ in model.refresh() }
     }
 }
@@ -118,6 +119,7 @@ private struct SettingsDetail: View {
                 }
             }
         }
+        .onChange(of: category) { _ in model.clearApplyStatus() }
         .navigationTitle(query.isEmpty ? category.title : "Search")
         .navigationSubtitle(configFileDescription)
         .toolbar {

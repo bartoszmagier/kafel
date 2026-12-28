@@ -11,13 +11,33 @@ final class SettingsModel: ObservableObject {
     @Published private(set) var windowRules = WindowRules()
     @Published private(set) var configFileUrl: URL? = nil
     @Published var errorMessage: String? = nil
-    var reloadsConfigAfterSaving = true
+    /// Windows Apply can reach, by bundle ID
+    @Published private(set) var openWindowCounts: [String: Int] = [:]
+    /// Apps with a window Kafel manages, minimized ones included
+    @Published private(set) var managedBundleIds: Set<String> = []
+    @Published private(set) var isKafelEnabledNow = true
+    /// One Apply to Open Windows at a time
+    @Published private(set) var isApplying = false
+    /// The result line of the last Apply, by bundle ID
+    @Published private(set) var applyStatus: [String: String] = [:]
+    /// nil doesn't reload the config after a write
+    lazy var reloadAfterSaving: (@MainActor () async -> ReloadOutcome)? = { [weak self] in
+        await reloadConfigFromSettings(forceConfigUrl: self?.configFileOverride)
+    }
+    var allWindows: @MainActor () -> [Window] = { MacWindow.allWindows }
+    var isKafelEnabled: @MainActor () -> Bool = { TrayMenuModel.shared.isEnabled }
+    var runCommandSession: @MainActor (_ body: @MainActor () async -> RulesRun) async -> CommandSessionOutcome = runCommandsKeepingSettingsKey
     /// Edits this file instead of the one Kafel finds on its own
     var configFileOverride: URL? = nil
     /// The display name of an installed or running app
     var appName: (String) -> String? = { AppCatalog.shared.name(of: $0) }
 
+    /// The last reload a write started. Each one waits for the one before, so their outcomes arrive in order
+    private var pendingReload: Task<ReloadOutcome, Never>? = nil
+
     func refresh() {
+        countWindows()
+        isKafelEnabledNow = isKafelEnabled()
         configFileUrl = configFileOverride ?? findCustomConfigUrl().urlOrNil
         guard let configFileUrl, let text = try? String(contentsOf: configFileUrl, encoding: .utf8) else {
             fileConfig = defaultConfig
@@ -152,7 +172,8 @@ final class SettingsModel: ObservableObject {
             let oldText = try String(contentsOf: url, encoding: .utf8)
             let oldResult = parseConfig(oldText)
             let edit = try makeEdit(oldText, oldResult)
-            let introducedErrors = introducedConfigErrors(old: oldResult.errors, new: parseConfig(edit.text).errors)
+            let newResult = parseConfig(edit.text)
+            let introducedErrors = introducedConfigErrors(old: oldResult.errors, new: newResult.errors)
             if !introducedErrors.isEmpty {
                 errorMessage = "The change wasn't saved, because it makes the config invalid:\n" + introducedErrors.joined(separator: "\n")
                 return false
@@ -163,7 +184,8 @@ final class SettingsModel: ObservableObject {
             }
             try edit.text.write(to: url, atomically: true, encoding: .utf8)
             errorMessage = nil
-            reloadConfig()
+            applyStatus = [:]
+            reloadConfig(after: newResult)
             return true
         } catch let error as SettingsWriteError {
             errorMessage = error.message
@@ -182,12 +204,97 @@ final class SettingsModel: ObservableObject {
         url.open(with: getTextEditorToOpenConfig())
     }
 
-    private func reloadConfig() {
-        guard reloadsConfigAfterSaving, let token: RunSessionGuard = .isServerEnabled else { return }
-        Task.startUnstructured {
-            try await runLightSession(.menuBarButton, token) {
-                _ = await reloadConfig_nonCancellable()
-            }
+    private func reloadConfig(after result: ParseConfigResult) {
+        guard let reload = reloadAfterSaving else { return }
+        if result.allowReloadConfig {
+            enqueueReload(reload)
+        } else {
+            let refusal = ReloadOutcome.refused(.blockingErrors(result.errors.filter(\.preventConfigReload).map { $0.description(.error) }.joined(separator: "\n")))
+            enqueueReload { refusal }
+        }
+    }
+
+    private func enqueueReload(_ reload: @escaping @MainActor () async -> ReloadOutcome) {
+        let previous = pendingReload
+        pendingReload = Task {
+            _ = await previous?.value
+            return await reload()
+        }
+    }
+
+    /// The outcome of the last reload. One refused while Kafel was disabled is retried once Kafel is enabled again
+    private func currentReloadOutcome() async -> ReloadOutcome {
+        let outcome = await pendingReload?.value ?? .applied
+        guard case .refused(.kafelDisabled) = outcome, isKafelEnabled(), let reload = reloadAfterSaving else { return outcome }
+        enqueueReload(reload)
+        return await pendingReload?.value ?? .applied
+    }
+
+    func applyAvailability(for group: AppRuleGroup) -> (isEnabled: Bool, help: String) {
+        if !isKafelEnabledNow { return (false, "\(aeroSpaceAppName) is disabled") }
+        if openWindowCounts[group.appId, default: 0] == 0 {
+            return (false, managedBundleIds.contains(group.appId) ? "\(group.title)'s windows are all minimized" : "\(group.title) has no open windows")
+        }
+        return (!isApplying, Self.applyHelp(group.title))
+    }
+
+    private static let applyHelp = { (title: String) in
+        "Run your rules on \(title)'s open windows now, as if they had just opened. If a window lands on a workspace that has a preset, the preset rearranges every window there."
+    }
+
+    /// Runs all window rules on the app's open windows, as if they had just opened (A10)
+    func applyRules(to group: AppRuleGroup) async {
+        guard !isApplying else { return }
+        isApplying = true
+        defer { isApplying = false }
+        applyStatus[group.appId] = nil
+        let failure = { (message: String) in "Couldn't apply your rules to \(group.title)'s open windows: \(message)" }
+        if case .refused(let reason) = await currentReloadOutcome() {
+            errorMessage = failure(reason.message)
+            return
+        }
+        let outcome = await runCommandSession { [allWindows] in
+            await runWindowRules(on: openWindows(of: group.appId, in: allWindows()))
+        }
+        switch outcome {
+            case .refused(let message):
+                errorMessage = failure(message)
+            case .ran(let run):
+                applyStatus[group.appId] = switch run.windowCount {
+                    case 0: "No open windows to apply to."
+                    case 1: "Applied to 1 open window."
+                    default: "Applied to \(run.windowCount) open windows."
+                }
+                if !run.errors.isEmpty { errorMessage = failure(run.errors.joined(separator: "\n")) }
+        }
+        countWindows()
+    }
+
+    private func countWindows() {
+        let windows = allWindows()
+        openWindowCounts = AppBundle.openWindowCounts(windows)
+        managedBundleIds = ruleManagedBundleIds(windows)
+    }
+
+    func clearApplyStatus() {
+        applyStatus = [:]
+    }
+}
+
+enum ReloadOutcome {
+    case applied
+    case refused(RefusalReason)
+}
+
+enum RefusalReason {
+    case kafelDisabled
+    case blockingErrors(String)
+    case failed(String)
+
+    var message: String {
+        switch self {
+            case .kafelDisabled: "\(aeroSpaceAppName) is disabled"
+            case .blockingErrors(let message), .failed(let message): message
         }
     }
 }

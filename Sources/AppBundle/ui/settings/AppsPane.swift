@@ -22,7 +22,7 @@ struct AppsSections: View {
         } else {
             if !isSearch {
                 Section {
-                    Text(intro).foregroundStyle(.secondary)
+                    intro.foregroundStyle(.secondary)
                 }
             }
             if !apps.isEmpty || !isSearch {
@@ -55,10 +55,10 @@ struct AppsSections: View {
         }
     }
 
-    private var intro: String {
-        let text = "Send an app's windows to a workspace or let them float. A change applies to windows that open after it."
+    private var intro: Text {
+        let text = Text("Send an app's windows to a workspace or let them float. A change applies to windows that open after it. To move windows that are already open, use Apply to Open Windows \(Image(systemName: "arrow.clockwise")) in the app's row.")
         return rules.state == .inlineList
-            ? text + " Your rules are written as one list (on-window-detected = [ … ]), so add new ones in your config file."
+            ? text + Text(" Your rules are written as one list (on-window-detected = [ … ]), so add new ones in your config file.")
             : text
     }
 
@@ -113,10 +113,16 @@ private struct AppRuleRow: View {
                         workspaceNames: model.windowRules.workspaceNames,
                     ) { model.setAppRule(group, to: $0) }
                 }
+                applyButton
                 deleteButton
             }
             if let warning = group.earlierRuleWarning {
                 WarningLine(message: warning)
+            }
+            if let status = model.applyStatus[group.appId] {
+                Text(status)
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
             }
             if let main = group.main {
                 TomlBlock(lines: main.text.tomlLines)
@@ -124,6 +130,32 @@ private struct AppRuleRow: View {
             if !group.exceptions.isEmpty {
                 ExceptionsBlock(group: group)
             }
+        }
+    }
+
+    private var applyButton: some View {
+        let availability = model.applyAvailability(for: group)
+        return Button {
+            Task { await model.applyRules(to: group) }
+        } label: {
+            Image(systemName: "arrow.clockwise")
+                .frame(width: 28, height: 28)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.borderless)
+        .foregroundStyle(.secondary)
+        .disabled(!availability.isEnabled)
+        .help(availability.help)
+        .accessibilityLabel("Apply to Open Windows")
+        .accessibilityValue(group.title)
+        .onChange(of: model.applyStatus[group.appId]) { status in
+            guard let status else { return }
+            // SwiftUI's AccessibilityNotification.Announcement needs macOS 14
+            NSAccessibility.post(
+                element: NSApp as Any,
+                notification: .announcementRequested,
+                userInfo: [.announcement: status, .priority: NSAccessibilityPriorityLevel.high.rawValue],
+            )
         }
     }
 

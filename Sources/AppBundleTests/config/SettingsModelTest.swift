@@ -11,7 +11,7 @@ final class SettingsModelTest: XCTestCase {
         setUpWorkspacesForTests()
         file = FileManager.default.temporaryDirectory.appending(path: "kafel-settings-test-\(UUID().uuidString).toml")
         model = SettingsModel()
-        model.reloadsConfigAfterSaving = false
+        model.reloadAfterSaving = nil
         model.configFileOverride = file
         model.appName = { $0 == "com.example.a" ? "Alpha" : nil }
     }
