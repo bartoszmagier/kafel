@@ -151,7 +151,7 @@ private struct AppRuleRow: View {
         .onChange(of: model.applyStatus[group.appId]) { status in
             guard let status else { return }
             // SwiftUI's AccessibilityNotification.Announcement needs macOS 14
-            NSAccessibility.post(
+            unsafe NSAccessibility.post(
                 element: NSApp as Any,
                 notification: .announcementRequested,
                 userInfo: [.announcement: status, .priority: NSAccessibilityPriorityLevel.high.rawValue],
