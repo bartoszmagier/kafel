@@ -40,6 +40,7 @@ final class ApplyRulesEdgeCaseTest: XCTestCase {
 
     private var group: AppRuleGroup { model.windowRules.group(forAppId: "com.example.a")! }
 
+    @discardableResult
     private func window(_ id: UInt32, on workspace: String) -> TestWindow {
         TestWindow.new(id: id, parent: Workspace.get(byName: workspace).rootTilingContainer, app: alpha)
     }
