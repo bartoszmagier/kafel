@@ -22,3 +22,7 @@
 # XCode User settings
 xcuserdata/
 xcshareddata/
+
+# Claude Code team agents: manual test approval and local agent memory
+/.claude/state
+/.claude/agent-memory-local
